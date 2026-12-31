@@ -244,7 +244,7 @@
       "Papua": ["Jayapura"]
     };
 
-    // Daftar Pelabuhan Bawaan (Edit titik lat/lon di sini)
+    // Daftar Pelabuhan Bawaan (Garis Pantai Barat Makassar)
     const PORTS = [
       { name: "Makassar",   region: "Sulawesi Selatan", lat: -5.125,  lon: 119.398, info: "Pelabuhan Soekarno-Hatta & jalur barat." },
       { name: "Parepare",   region: "Sulawesi Selatan", lat: -4.0135, lon: 119.6255, info: "Jalur pelayaran Selat Makassar." },
@@ -259,15 +259,24 @@
       [[-3.6, 119.7], [-3.6, 121.2], [-5.6, 121.2], [-5.6, 119.7]]
     ];
 
-    // Pelabuhan Kustom (Simpan & Baca dari localStorage)
+    // Pelabuhan Kustom (Simpan, Baca & Hapus dari localStorage)
     function readCustomPorts() {
-      try { return JSON.parse(localStorage.getItem(CUSTOM_PORTS_KEY) || "[]"); }
-      catch { return []; }
+      try {
+        const arr = JSON.parse(localStorage.getItem(CUSTOM_PORTS_KEY) || "[]");
+        return Array.isArray(arr) ? arr.map(p => ({ ...p, custom: true })) : [];
+      } catch { return []; }
+    }
+    function writeCustomPorts(list) {
+      try { localStorage.setItem(CUSTOM_PORTS_KEY, JSON.stringify(list)); } catch {}
     }
     function saveCustomPort(port) {
       const list = readCustomPorts();
-      list.push(port);
-      try { localStorage.setItem(CUSTOM_PORTS_KEY, JSON.stringify(list)); } catch {}
+      list.push({ ...port, custom: true });
+      writeCustomPorts(list);
+    }
+    function removeCustomPort(name) {
+      const list = readCustomPorts().filter(p => p.name !== name);
+      writeCustomPorts(list);
     }
     const getAllPorts = () => [...PORTS, ...readCustomPorts()];
 
@@ -464,6 +473,32 @@
       const show = worldMap.getZoom() >= 7;
       portMarkers.forEach(m => show ? m.openTooltip() : m.closeTooltip());
     }
+    function rebuildPortMarkers() {
+      if (!worldMap) return;
+      portMarkers.forEach(m => { try { worldMap.removeLayer(m); } catch {} });
+      portMarkers = getAllPorts().map(p => {
+        const htmlBody = p.custom
+          ? `<div class="auth-sub">${p.region} — ${p.info}</div><div class="auth-sub" style="margin-top:4px;">Koordinat: ${p.lat}, ${p.lon}</div><button class="btn" id="btn-del-port" style="margin-top:10px;color:#fca5a5;" type="button">Hapus Pelabuhan</button>`
+          : `${p.region} — ${p.info}`;
+        return L.circleMarker([p.lat, p.lon], {
+          radius: 7, color: "#fff", weight: 2,
+          fillColor: p.custom ? "#f59e0b" : "#dc2626", fillOpacity: .95
+        }).addTo(worldMap)
+          .bindTooltip(p.name, { permanent: true, direction: "right", offset: [8, 0] })
+          .on("click", () => {
+            openModal(`Pelabuhan ${p.name}`, htmlBody);
+            if (p.custom) {
+              document.getElementById("btn-del-port")?.addEventListener("click", () => {
+                removeCustomPort(p.name);
+                rebuildPortMarkers();
+                syncPortLabels();
+                document.getElementById("backdrop").classList.add("hidden");
+                showLandToast(`🗑 Pelabuhan "${p.name}" dihapus.`);
+              });
+            }
+          });
+      });
+    }
     function clearJobVisual() {
       if (workTick) { clearInterval(workTick); workTick = null; }
       try { if (jobRouteLine && worldMap && worldMap.hasLayer(jobRouteLine)) worldMap.removeLayer(jobRouteLine); } catch {}
@@ -498,17 +533,11 @@
         worldMap = L.map("map", { zoomControl: false, maxBounds: ID_BOUNDS, maxBoundsViscosity: .85 });
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { minZoom: 4, maxZoom: 18 }).addTo(worldMap);
         LAND_ZONES.forEach(poly => L.polygon(poly, { color: "transparent", fillOpacity: 0, interactive: false }).addTo(worldMap));
-        portMarkers = allPorts.map(p =>
-          L.circleMarker([p.lat, p.lon], {
-            radius: 7, color: "#fff", weight: 2,
-            fillColor: p.custom ? "#f59e0b" : "#dc2626", fillOpacity: .95
-          }).addTo(worldMap)
-            .bindTooltip(p.name, { permanent: true, direction: "right", offset: [8, 0] })
-            .on("click", () => openModal(`Pelabuhan ${p.name}`, `${p.region} — ${p.info}`))
-        );
+        rebuildPortMarkers();
         worldMap.on("zoomend", syncPortLabels);
         marker = L.marker([sp.lat, sp.lon], { icon: shipIcon(), zIndexOffset: 600 }).addTo(worldMap);
       } else if (marker) {
+        rebuildPortMarkers();
         marker.setLatLng([sp.lat, sp.lon]).setIcon(shipIcon());
       }
       if (worldMap) {
@@ -540,12 +569,15 @@
     document.getElementById("brake-btn").addEventListener("pointerdown", e => { e.preventDefault(); braking = true; });
     window.addEventListener("pointerup", () => { braking = false; });
 
+    // Kecepatan menyesuaikan level zoom agar perpindahan antar-pulau tidak terlalu cepat saat zoom full
+        // Kecepatan rata (disamakan dengan rasa gerak saat zoom in / dekat)
     setInterval(() => {
       if (!worldMap || !marker || document.getElementById("world").classList.contains("hidden")) return;
       const ship = activeShip(), cap = ship.maxKmh || 30, tgt = braking ? 0 : Math.round(joyPower * cap);
       speedKmh = braking ? Math.max(0, speedKmh - 10) : (speedKmh < tgt ? Math.min(tgt, speedKmh + 4) : Math.max(tgt, speedKmh - 3));
       if (speedKmh > 0) {
-        const pos = marker.getLatLng(), rad = (heading * Math.PI) / 180, step = (speedKmh / 180) * .015;
+        const ZOOM_IN_SCALE = 0.22; // samakan dengan rasa gerak saat zoom dekat
+        const pos = marker.getLatLng(), rad = (heading * Math.PI) / 180, step = (speedKmh / 180) * 0.015 * ZOOM_IN_SCALE;
         const nLat = pos.lat + Math.cos(rad) * step, nLon = pos.lng + Math.sin(rad) * step;
         if (isLandBlocked(nLat, nLon)) {
           speedKmh = 0;
@@ -645,37 +677,45 @@
       document.getElementById("btn-cancel-job")?.addEventListener("click", () => { clearJobVisual(); acc.activeJob = null; saveAccount(acc); renderWork(); });
     }
 
+    // Form Modal Buat Pelabuhan Sendiri
+    function openCreatePortModal() {
+      const pos = marker?.getLatLng();
+      if (!pos) return showLandToast("⛔ Posisi kapal belum siap.");
+      const lat = Number(pos.lat.toFixed(4)), lon = Number(pos.lng.toFixed(4));
+      openModal("BUAT PELABUHAN", `
+        <div class="auth-sub">Koordinat kapal: <b>${lat}, ${lon}</b></div>
+        <label class="field">Nama Pelabuhan<input id="cp-name" placeholder="Contoh: Dermaga Losari" type="text" /></label>
+        <div class="err" id="cp-err"></div>
+        <button class="btn btn-gold" id="cp-save" style="margin-top:10px;" type="button">⚓ Simpan Pelabuhan</button>
+      `);
+      document.getElementById("cp-save")?.addEventListener("click", () => {
+        const name = (document.getElementById("cp-name")?.value || "").trim();
+        if (name.length < 2) {
+          document.getElementById("cp-err").textContent = "Nama minimal 2 huruf.";
+          return;
+        }
+        saveCustomPort({ name, region: acc?.prov || "Nusantara", lat, lon, info: "Pelabuhan buatan nakhoda.", custom: true });
+        rebuildPortMarkers();
+        syncPortLabels();
+        document.getElementById("backdrop").classList.add("hidden");
+        showLandToast(`⚓ Pelabuhan "${name}" ditambahkan!`);
+      });
+    }
+
     // Menu Utama + Tombol Buat Pelabuhan Sendiri
     function renderMenu() {
-      const pos = marker?.getLatLng();
+      const customCount = readCustomPorts().length;
       openModal("MENU", `
         <div style="display:flex;flex-direction:column;gap:8px;">
           <button class="btn" id="m-home" type="button">Beranda (Simpan Sesi)</button>
           <button class="btn" id="m-fit" type="button">Reset Peta ID</button>
-          <button class="btn" id="m-add-port" type="button">⚓ Buat Pelabuhan di Posisi Kapal</button>
+          <button class="btn" id="m-add-port" type="button">⚓ Buat Pelabuhan di Posisi Kapal (${customCount})</button>
           <button class="btn" id="m-logout" style="color:#fca5a5;" type="button">Keluar Akun</button>
         </div>
       `);
       document.getElementById("m-home").onclick = () => { document.getElementById("backdrop").classList.add("hidden"); showLanding(); };
       document.getElementById("m-fit").onclick = () => { document.getElementById("backdrop").classList.add("hidden"); worldMap?.fitBounds(ID_BOUNDS, { padding: [20, 20] }); };
-      document.getElementById("m-add-port").onclick = () => {
-        if (!pos) return showLandToast("⛔ Posisi kapal belum siap.");
-        const name = prompt("Nama pelabuhan baru:");
-        if (!name || name.trim().length < 2) return;
-        const newPort = {
-          name: name.trim(), region: acc?.prov || "Nusantara",
-          lat: Number(pos.lat.toFixed(4)), lon: Number(pos.lng.toFixed(4)),
-          info: "Pelabuhan buatan nakhoda.", custom: true
-        };
-        saveCustomPort(newPort);
-        const m = L.circleMarker([newPort.lat, newPort.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#f59e0b", fillOpacity: .95 })
-          .addTo(worldMap)
-          .bindTooltip(newPort.name, { permanent: true, direction: "right", offset: [8, 0] })
-          .on("click", () => openModal(`Pelabuhan ${newPort.name}`, `${newPort.region} — ${newPort.info}`));
-        portMarkers.push(m); syncPortLabels();
-        document.getElementById("backdrop").classList.add("hidden");
-        showLandToast(`⚓ Pelabuhan "${newPort.name}" ditambahkan!`);
-      };
+      document.getElementById("m-add-port").onclick = openCreatePortModal;
       document.getElementById("m-logout").onclick = () => {
         clearJobVisual(); document.getElementById("backdrop").classList.add("hidden");
         acc = null; isGuest = false; try { localStorage.removeItem(SES_KEY); } catch {} showLanding();
