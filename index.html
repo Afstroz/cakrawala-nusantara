@@ -6,13 +6,17 @@
   <meta name="theme-color" content="#04131f" />
   <title>Cakrawala Nusantara</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
   <style>
+    /* === 1. VARIABEL WARNA & RESET === */
     :root { --gold:#efd08c; --line:#c89d4c; --panel:rgba(7,25,39,.92); --muted:#a9c1cf; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
     html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#04131f; color:#eef6fb; font-family:system-ui,-apple-system,sans-serif; }
     #cn-root { position:fixed; inset:0; width:100vw; height:100dvh; overflow:hidden; }
     .hidden { display:none !important; }
     #bg-map, #map { position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+
+    /* === 2. HALAMAN DEPAN (LANDING) === */
     .carta-hero { position:relative; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:14px; }
     .carta-top { position:relative; z-index:4; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
     .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 12px; box-shadow:0 12px 30px rgba(0,0,0,.45); }
@@ -23,6 +27,8 @@
     .carta-bottom { position:relative; z-index:4; display:flex; justify-content:flex-end; }
     .carta-login-panel { width:min(330px,100%); }
     .carta-strip { position:relative; z-index:4; text-align:center; font-size:10px; color:var(--muted); background:rgba(5,17,27,.88); border:1px solid rgba(200,157,76,.28); border-radius:8px; padding:6px 10px; }
+
+    /* === 3. TOMBOL, FORM & AVATAR STUDIO === */
     .row, .split { display:flex; gap:8px; }
     .btn { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(239,208,140,.45); background:#102a3f; color:#eef6fb; font-weight:700; cursor:pointer; font-size:13px; }
     .btn.active { border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold); }
@@ -34,6 +40,9 @@
     .cust-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
     .full { grid-column:1/-1; }
     .err { color:#fca5a5; font-size:12px; margin-top:8px; min-height:16px; }
+    .pixel { image-rendering:pixelated; border-radius:8px; border:1px solid var(--line); background:#05131e; }
+
+    /* === 4. HUD, JOYSTICK, REM & DOCK === */
     .world-page { position:relative; width:100%; height:100%; }
     .hud { position:relative; z-index:5; display:flex; justify-content:space-between; align-items:flex-start; padding:10px; gap:8px; flex-wrap:wrap; pointer-events:none; }
     .hud .panel, .hud .pill, .hud .hud-stats { pointer-events:auto; }
@@ -50,6 +59,8 @@
     .dock { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; width:min(520px,100%); background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; }
     .dock button { padding:8px 4px; border-radius:9px; border:1px solid rgba(239,208,140,.3); background:#102a3f; color:#eef6fb; font-size:12px; font-weight:700; cursor:pointer; }
     .cn-toast { position:fixed; left:50%; top:76px; transform:translateX(-50%); z-index:40; background:rgba(127,29,29,.95); border:1px solid #fca5a5; color:#fff; padding:8px 14px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; pointer-events:none; }
+
+    /* === 5. MODAL, TOKO, PROFIL & RIWAYAT === */
     .backdrop { position:fixed; inset:0; z-index:30; background:rgba(0,0,0,.68); display:grid; place-items:center; padding:14px; }
     .modal { width:min(460px,100%); max-height:82dvh; overflow:auto; background:#071927; border:1px solid var(--line); border-radius:14px; padding:14px; }
     .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
@@ -69,12 +80,14 @@
     .hist-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.08); font-size:12px; }
     .hist-pos { color:#4ade80; font-weight:700; }
     .hist-neg { color:#f87171; font-weight:700; }
-    .pixel { image-rendering:pixelated; border-radius:8px; border:1px solid var(--line); background:#05131e; }
   </style>
 </head>
 <body>
   <div id="cn-root">
+    <!-- Notifikasi Daratan & Info -->
     <div class="cn-toast hidden" id="land-toast">⛔ Tidak bisa lewat: batas daratan!</div>
+
+    <!-- Halaman Depan / Landing -->
     <section class="carta-hero" id="landing">
       <div id="bg-map"></div>
       <div class="carta-top">
@@ -105,6 +118,7 @@
       <div class="carta-strip">RUTE AKTIF: Makassar → Parepare → Balikpapan · Sabang–Jayapura</div>
     </section>
 
+    <!-- Modal Login & Daftar + Studio Avatar -->
     <section class="backdrop hidden" id="auth-layer">
       <div class="modal">
         <div class="split" style="margin-bottom:10px;">
@@ -117,6 +131,7 @@
           <button class="btn btn-gold" style="margin-top:12px;" type="submit">⚓ Masuk &amp; Berlayar</button>
         </form>
         <form class="hidden" id="reg-form">
+          <!-- Menu Avatar -->
           <div class="studio">
             <canvas class="pixel" height="84" id="avatar-canvas" width="84"></canvas>
             <div style="flex:1;">
@@ -147,6 +162,7 @@
       </div>
     </section>
 
+    <!-- Halaman Peta Dunia & HUD -->
     <section class="world-page hidden" id="world">
       <div id="map"></div>
       <div class="hud">
@@ -163,14 +179,20 @@
         </div>
         <div class="pill" id="hud-guest">Mode Tamu</div>
       </div>
+
+      <!-- Tombol Zoom Peta -->
       <div class="zoom-box">
         <button id="z-in" type="button">+</button>
         <button id="z-out" type="button">−</button>
         <button id="z-id" type="button">ID</button>
       </div>
+
+      <!-- Kontrol Joystick, Rem & Kecepatan -->
       <div class="joystick-wrap" id="joystick"><div class="joystick-knob" id="joystick-knob"></div></div>
       <button class="brake-btn" id="brake-btn" type="button">REM</button>
       <div class="speed-pill" id="speed-pill">🚣 0 km/j</div>
+
+      <!-- Dock Menu Bawah -->
       <div class="dock-wrap">
         <div class="dock">
           <button id="d-pass" type="button">Paspor</button>
@@ -182,6 +204,7 @@
       </div>
     </section>
 
+    <!-- Modal Umum (Profil, Toko, Bisnis, Kerja, Menu) -->
     <div class="backdrop hidden" id="backdrop">
       <div class="modal">
         <div class="modal-head">
@@ -195,151 +218,530 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const CURRENCY_CODE="KPL", CURRENCY_NAME="Keping Laut";
-    const formatKpl=(n)=>`${Number(n||0).toLocaleString("id-ID")} ${CURRENCY_CODE}`;
-    const SES_KEY="cn_session_v1", DB_KEY="cn_db_v1", memDB={active:null,accounts:{}};
-    const ID_BOUNDS=[[-11.5,94.5],[6.5,141.5]];
-    const SKINS=["#f1c27d","#e0ac69","#c68642","#8d5524"], HAIRS=["#1c1917","#451a03","#78350f","#d97706"], SHIRTS=["#0ea5e9","#eab308","#dc2626","#16a34a"];
-    const PROV_MAP={"Sulawesi Selatan":["Makassar","Parepare"],"Kalimantan Timur":["Balikpapan","Samarinda"],"Jawa Timur":["Surabaya"],"Papua":["Jayapura"]};
-    const PORTS=[
-      {name:"Makassar",region:"Sulawesi Selatan",lat:-5.1477,lon:119.4327,info:"Pelabuhan utama Indonesia Timur."},
-      {name:"Parepare",region:"Sulawesi Selatan",lat:-4.0135,lon:119.6255,info:"Jalur pelayaran Selat Makassar."},
-      {name:"Balikpapan",region:"Kalimantan Timur",lat:-1.2379,lon:116.8529,info:"Gerbang niaga Kalimantan."},
-      {name:"Surabaya",region:"Jawa Timur",lat:-7.2575,lon:112.7521,info:"Tanjung Perak."},
-      {name:"Jayapura",region:"Papua",lat:-2.5337,lon:140.7181,info:"Ujung timur Nusantara."}
-    ];
-    const LAND_ZONES=[[[-5.10,119.445],[-5.10,119.62],[-5.26,119.62],[-5.26,119.445]],[[-3.6,119.7],[-3.6,121.2],[-5.6,121.2],[-5.6,119.7]]];
-    const CUSTOM_PORTS_KEY = "cn_custom_ports_v1";
-function readCustomPorts() {
-  try { return JSON.parse(localStorage.getItem(CUSTOM_PORTS_KEY) || "[]"); }
-  catch { return []; }
-}
-function saveCustomPort(port) {
-  const list = readCustomPorts();
-  list.push(port);
-  try { localStorage.setItem(CUSTOM_PORTS_KEY, JSON.stringify(list)); } catch {}
-}
-const getAllPorts = () => [...PORTS, ...readCustomPorts()];
-    
-    const SHIPS=[
-      {id:"dayung",name:"Perahu Dayung",emoji:"🚣",maxKmh:28,mult:1,kpg:0,pearl:0},
-      {id:"pinisi",name:"Phinisi Niaga",emoji:"⛵",maxKmh:52,mult:1.6,kpg:12000,pearl:0},
-      {id:"kargo",name:"Kapal Kargo",emoji:"🚢",maxKmh:75,mult:2.5,kpg:0,pearl:120}
-    ];
-    const CARGO_JOBS=[
-      {id:"j1",title:"Rempah & Kopi",from:"Makassar",to:"Balikpapan",pay:4500,limitSec:240},
-      {id:"j2",title:"Semen & Besi",from:"Surabaya",to:"Makassar",pay:6200,limitSec:300}
-    ];
-    function cnHash(s){let h=2166136261;for(let i=0;i<String(s).length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)}
-    function readDB(){try{const r=localStorage.getItem(DB_KEY);const p=r?JSON.parse(r):{accounts:{}};return{accounts:{...memDB.accounts,...(p.accounts||{})}}}catch{return{accounts:memDB.accounts||{}}}}
-    function saveAccount(a){if(!a?.email)return;memDB.accounts[a.email]=a;memDB.active=a.email;const db=readDB();db.accounts[a.email]=a;try{localStorage.setItem(DB_KEY,JSON.stringify(db));localStorage.setItem(SES_KEY,a.email)}catch{}}
-    const calcLevel=(a)=>1+Math.floor((a?.missions||0)/2);
-    function pushHistory(a,type,label,delta){if(!a)return;if(!Array.isArray(a.history))a.history=[];a.history.unshift({type,label,delta});if(a.history.length>40)a.history.length=40}
-    function pointInPoly(lat,lon,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];if(((yi>lon)!==(yj>lon))&&(lat<(xj-xi)*(lon-yi)/((yj-yi)||1e-9)+xi))ins=!ins}return ins}
-    const isNearPort=(lat,lon)=>getAllPorts().some(p=>Math.hypot(lat-p.lat,lon-p.lon)<=0.045);
-    function isLandBlocked(lat,lon){if(lat<ID_BOUNDS[0][0]||lat>ID_BOUNDS[1][0]||lon<ID_BOUNDS[0][1]||lon>ID_BOUNDS[1][1])return true;if(isNearPort(lat,lon))return false;return LAND_ZONES.some(poly=>pointInPoly(lat,lon,poly))}
-    let toastTimer=null,lastToastAt=0;
-    function showLandToast(msg="⛔ Tidak bisa lewat: batas daratan!"){const now=Date.now();if(now-lastToastAt<1400)return;lastToastAt=now;const el=document.getElementById("land-toast");if(!el)return;el.textContent=msg;el.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add("hidden"),1800)}
-    const JOY_MAX_R=40;
-    let acc=null,isGuest=false,bgMap=null,worldMap=null,marker=null,portMarkers=[],heading=0,joyPower=0,joyActive=false,braking=false,speedKmh=0,shopTab="laut",profTab="ktp",jobRouteLine=null,workTick=null,lastRouteDraw=0;
-    const draft={gender:"male",skin:1,hair:0,shirt:0,adat:1};
-    function drawAvatar(c,a){if(!c)return;const ctx=c.getContext("2d"),s=c.width/12;ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle=SHIRTS[(a?.shirt??0)%SHIRTS.length];ctx.fillRect(2.5*s,7.5*s,7*s,4.5*s);if(((a?.adat??0)%4)===1){ctx.fillStyle="#efd08c";ctx.fillRect(2.5*s,7.5*s,7*s,1.2*s)}ctx.fillStyle=SKINS[(a?.skin??1)%SKINS.length];ctx.fillRect(3.5*s,3*s,5*s,4.5*s);ctx.fillStyle="#061420";ctx.fillRect(4.5*s,5*s,s,s);ctx.fillRect(6.5*s,5*s,s,s);ctx.fillStyle=HAIRS[(a?.hair??0)%HAIRS.length];ctx.fillRect(3*s,1.5*s,6*s,2.2*s);if(a?.gender==="female")ctx.fillRect(2.5*s,3*s,1.2*s,4.5*s)}
-    function openModal(t,h){document.getElementById("m-title").textContent=t;document.getElementById("m-body").innerHTML=h;document.getElementById("backdrop").classList.remove("hidden")}
-    document.getElementById("m-close").onclick=()=>document.getElementById("backdrop").classList.add("hidden");
-    function syncCartaClock(){const el=document.getElementById("carta-time");if(el)el.textContent=new Date().toLocaleTimeString("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit",hour12:false}).replace(":",".")+" WITA"}
-    function getSavedAccount(){try{const e=localStorage.getItem(SES_KEY)||memDB.active;return e?(readDB().accounts[e]||null):null}catch{return null}}
-    function syncLandingSessionUI(){const s=getSavedAccount(),box=document.getElementById("saved-session-box"),entry=document.getElementById("auth-entry-btns");if(s){acc=s;isGuest=false;document.getElementById("saved-nick").textContent=s.nick;document.getElementById("saved-city").textContent=`${s.prov||""} · ${s.city||""}`;box.classList.remove("hidden");entry.classList.add("hidden")}else{box.classList.add("hidden");entry.classList.remove("hidden")}}
-    function showLanding(){speedKmh=0;joyPower=0;document.getElementById("landing").classList.remove("hidden");document.getElementById("auth-layer").classList.add("hidden");document.getElementById("world").classList.add("hidden");syncCartaClock();syncLandingSessionUI();if(!bgMap&&typeof L!=="undefined"){bgMap=L.map("bg-map",{zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false});L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{minZoom:4}).addTo(bgMap)}if(bgMap){bgMap.fitBounds(ID_BOUNDS,{padding:[16,16]});setTimeout(()=>{try{bgMap.invalidateSize()}catch{}},80)}}
-    function openAuth(mode){document.getElementById("auth-err").textContent="";document.getElementById("auth-layer").classList.remove("hidden");const l=mode==="login";document.getElementById("tab-login").classList.toggle("active",l);document.getElementById("tab-reg").classList.toggle("active",!l);document.getElementById("login-form").classList.toggle("hidden",!l);document.getElementById("reg-form").classList.toggle("hidden",l);if(!l)drawAvatar(document.getElementById("avatar-canvas"),draft)}
-    function syncHud(){const r=Boolean(acc&&!isGuest);document.getElementById("hud-name").textContent=r?acc.nick:"Tamu";document.getElementById("hud-region").textContent=`${acc?.prov||"Sulawesi Selatan"} · ${acc?.city||"Makassar"}`;document.getElementById("hud-stats").classList.toggle("hidden",!r);document.getElementById("hud-guest").classList.toggle("hidden",r);if(r){document.getElementById("hud-kpg").textContent=formatKpl(acc.kpg);document.getElementById("hud-pearl").textContent=`🦪 ${acc.pearl||0}`}drawAvatar(document.getElementById("hud-avatar"),r?acc:{gender:"male",skin:0,hair:0,shirt:0,adat:0})}
-    const activeShip=()=>SHIPS.find(s=>s.id===(acc?.activeShip||"dayung"))||SHIPS[0];
-    const shipIcon=()=>L.divIcon({className:"",iconSize:[44,44],iconAnchor:[22,22],html:`<div style="width:36px;height:36px;border-radius:999px;background:#061420;border:2px solid #efd08c;display:grid;place-items:center;font-size:18px;transform:rotate(${heading}deg)">${activeShip().emoji}</div>`});
-    function syncPortLabels(){if(!worldMap)return;const show=worldMap.getZoom()>=7;portMarkers.forEach(m=>show?m.openTooltip():m.closeTooltip())}
-    function clearJobVisual(){if(workTick){clearInterval(workTick);workTick=null}try{if(jobRouteLine&&worldMap&&worldMap.hasLayer(jobRouteLine))worldMap.removeLayer(jobRouteLine)}catch{}jobRouteLine=null}
-    function drawJobRoute(job,force=false){if(!worldMap||!marker||!job||!worldMap._loaded||!worldMap._panes?.overlayPane)return;const now=Date.now();if(!force&&now-lastRouteDraw<400)return;lastRouteDraw=now;const port=PORTS.find(p=>p.name===(job.stage==="pickup"?job.from:job.to));if(!port)return;const pos=marker.getLatLng(),ll=[[pos.lat,pos.lng],[port.lat,port.lon]],col=job.stage==="pickup"?"#38bdf8":"#efd08c";try{if(jobRouteLine&&worldMap.hasLayer(jobRouteLine)&&jobRouteLine._path){jobRouteLine.setLatLngs(ll);jobRouteLine.setStyle({color:col,weight:3,dashArray:"7 7"})}else{jobRouteLine=L.polyline(ll,{color:col,weight:3,dashArray:"7 7"}).addTo(worldMap)}}catch{jobRouteLine=null}}
-    
-    function enterWorld(g){
-  isGuest=Boolean(g);speedKmh=0;joyPower=0;
-  document.getElementById("landing").classList.add("hidden");
-  document.getElementById("auth-layer").classList.add("hidden");
-  document.getElementById("world").classList.remove("hidden");
-  syncHud();
-  const allPorts=getAllPorts();
-  const sp=allPorts.find(p=>p.name.toLowerCase()===String(acc?.city||"").toLowerCase())||PORTS[0]||allPorts[0];
-  if(!worldMap&&typeof L!=="undefined"){
-    worldMap=L.map("map",{zoomControl:false,maxBounds:ID_BOUNDS,maxBoundsViscosity:.85});
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{minZoom:4,maxZoom:18}).addTo(worldMap);
-    LAND_ZONES.forEach(poly=>L.polygon(poly,{color:"transparent",fillOpacity:0,interactive:false}).addTo(worldMap));
-    portMarkers=allPorts.map(p=>L.circleMarker([p.lat,p.lon],{radius:7,color:"#fff",weight:2,fillColor:p.custom?"#f59e0b":"#dc2626",fillOpacity:.95}).addTo(worldMap).bindTooltip(p.name,{permanent:true,direction:"right",offset:[8,0]}).on("click",()=>openModal(`Pelabuhan ${p.name}`,`${p.region} — ${p.info}`)));
-    worldMap.on("zoomend",syncPortLabels);
-    marker=L.marker([sp.lat,sp.lon],{icon:shipIcon(),zIndexOffset:600}).addTo(worldMap);
-  }else if(marker){
-    marker.setLatLng([sp.lat,sp.lon]).setIcon(shipIcon());
-  }
-  if(worldMap){
-    worldMap.setView([sp.lat,sp.lon],6);
-    syncPortLabels();
-    setTimeout(()=>{try{worldMap.invalidateSize()}catch{}if(acc?.activeJob)drawJobRoute(acc.activeJob,true)},120);
-  }
-}
+    // =====================================================
+    // 1. MATA UANG & KUNCI PENYIMPANAN
+    // =====================================================
+    const CURRENCY_CODE = "KPL";
+    const CURRENCY_NAME = "Keping Laut";
+    const formatKpl = (n) => `${Number(n || 0).toLocaleString("id-ID")} ${CURRENCY_CODE}`;
 
-    const joyEl=document.getElementById("joystick"),knobEl=document.getElementById("joystick-knob");
-    function updateJoystick(cx,cy){const r=joyEl.getBoundingClientRect(),dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2),d=Math.hypot(dx,dy),cl=Math.min(JOY_MAX_R,d),a=Math.atan2(dy,dx),kx=Math.cos(a)*cl,ky=Math.sin(a)*cl;knobEl.style.transform=`translate(${kx}px,${ky}px)`;if(d<8){joyPower=0;return}joyPower=cl/JOY_MAX_R;heading=(Math.round((Math.atan2(kx,-ky)*180)/Math.PI)+360)%360}
-    joyEl.addEventListener("pointerdown",e=>{e.preventDefault();joyActive=true;joyEl.setPointerCapture(e.pointerId);updateJoystick(e.clientX,e.clientY)});
-    joyEl.addEventListener("pointermove",e=>{if(joyActive)updateJoystick(e.clientX,e.clientY)});
-    const resetJoy=()=>{joyActive=false;joyPower=0;knobEl.style.transform="translate(0px,0px)"};
-    joyEl.addEventListener("pointerup",resetJoy);joyEl.addEventListener("pointercancel",resetJoy);
-    document.getElementById("brake-btn").addEventListener("pointerdown",e=>{e.preventDefault();braking=true});
-    window.addEventListener("pointerup",()=>{braking=false});
-    setInterval(()=>{if(!worldMap||!marker||document.getElementById("world").classList.contains("hidden"))return;const ship=activeShip(),cap=ship.maxKmh||30,tgt=braking?0:Math.round(joyPower*cap);speedKmh=braking?Math.max(0,speedKmh-10):(speedKmh<tgt?Math.min(tgt,speedKmh+4):Math.max(tgt,speedKmh-3));if(speedKmh>0){const pos=marker.getLatLng(),rad=(heading*Math.PI)/180,step=(speedKmh/180)*.015,nLat=pos.lat+Math.cos(rad)*step,nLon=pos.lng+Math.sin(rad)*step;if(isLandBlocked(nLat,nLon)){speedKmh=0;showLandToast("⛔ Tidak bisa lewat: batas daratan!")}else{marker.setLatLng([nLat,nLon]);worldMap.panTo([nLat,nLon],{animate:false});if(acc?.activeJob)drawJobRoute(acc.activeJob)}}marker.setIcon(shipIcon());document.getElementById("speed-pill").textContent=`${ship.emoji} ${speedKmh} km/j`},100);
-    const formatLeft=(s)=>`${String(Math.floor(Math.max(0,s)/60)).padStart(2,"0")}:${String(Math.max(0,s)%60).padStart(2,"0")}`;
-    function renderShop(){if(!acc||isGuest)return openModal("TOKO","Masuk atau terbitkan paspor dulu.");if(!Array.isArray(acc.usedVouchers))acc.usedVouchers=[];const head=`<div class="auth-sub">Saldo: <b>${formatKpl(acc.kpg)}</b> · <b>🦪 ${acc.pearl||0}</b></div><div class="shop-tabs"><button class="shop-tab ${shopTab==="laut"?"active":""}" data-tab="laut" type="button">Armada</button><button class="shop-tab ${shopTab==="boost"?"active":""}" data-tab="boost" type="button">Voucher</button></div>`;const body=shopTab==="laut"?`<div class="shop-grid">`+SHIPS.map(s=>{const own=acc.ships.includes(s.id),act=acc.activeShip===s.id;return`<div class="shop-card ${act?"owned":""}"><div>${s.emoji}</div><b>${s.name}</b><div class="price">${act?"Dipakai":(s.pearl?"🦪 "+s.pearl:formatKpl(s.kpg))}</div>${own?(act?"":`<button class="btn btn-gold" data-eq="${s.id}" type="button">Pakai</button>`):`<button class="btn btn-gold" data-buy-ship="${s.id}" type="button">Beli</button>`}</div>`}).join("")+`</div>`:`<div class="voucher-row"><input id="voucher-in" placeholder="Kode voucher (TROZNAV)" type="text" /><button class="btn" id="voucher-btn" style="width:auto;" type="button">Tukar</button></div>`;openModal("TOKO",head+body);document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{shopTab=b.dataset.tab;renderShop()});document.querySelectorAll("[data-eq]").forEach(b=>b.onclick=()=>{acc.activeShip=b.dataset.eq;saveAccount(acc);marker?.setIcon(shipIcon());renderShop()});document.querySelectorAll("[data-buy-ship]").forEach(b=>b.onclick=()=>{const s=SHIPS.find(x=>x.id===b.dataset.buyShip);if(!s)return;if(s.pearl>0){if(acc.pearl<s.pearl)return openModal("Kurang","Mutiara belum cukup.");acc.pearl-=s.pearl;pushHistory(acc,"pearl",`Beli ${s.name}`,-s.pearl)}else{if(acc.kpg<s.kpg)return openModal("Kurang",`${CURRENCY_NAME} belum cukup.`);acc.kpg-=s.kpg;pushHistory(acc,"kpl",`Beli ${s.name}`,-s.kpg)}acc.ships.push(s.id);acc.activeShip=s.id;saveAccount(acc);syncHud();marker?.setIcon(shipIcon());renderShop()});document.getElementById("voucher-btn")?.addEventListener("click",()=>{const c=(document.getElementById("voucher-in")?.value||"").trim().toUpperCase();if(c!=="TROZNAV")return openModal("Invalid","Kode tidak dikenali.");if(acc.usedVouchers.includes(c))return openModal("Sudah Diklaim","Voucher hanya bisa dipakai 1 kali per akun.");acc.usedVouchers.push(c);acc.pearl=(acc.pearl||0)+50;pushHistory(acc,"pearl","Voucher TROZNAV",50);saveAccount(acc);syncHud();openModal("Berhasil","+50 Mutiara ditambahkan.")})}
-    function renderProfile(){if(!acc||isGuest)return openModal("PROFIL","Masuk dulu untuk melihat paspor.");const nik=`CN-${String(cnHash(acc.email)).slice(0,8).toUpperCase()}`;const tabs=`<div class="prof-tabs"><button class="prof-tab ${profTab==="ktp"?"active":""}" data-ptab="ktp" type="button">KTP</button><button class="prof-tab ${profTab==="hist"?"active":""}" data-ptab="hist" type="button">Riwayat</button></div>`;const body=profTab==="ktp"?`<div class="ktp-card"><div class="ktp-head">PELABUHAN ${String(acc.city||"MAKASSAR").toUpperCase()}</div><div class="ktp-grid"><div><div class="ktp-row"><span>NIK</span><b>: ${nik}</b></div><div class="ktp-row"><span>Nama</span><b>: ${acc.nick}</b></div><div class="ktp-row"><span>Lv.</span><b>: ${calcLevel(acc)}</b></div></div><canvas height="72" id="ktp-avatar" width="72"></canvas></div></div>`:(acc.history||[]).map(h=>`<div class="hist-item"><span>${h.label}</span><span class="${h.delta>=0?"hist-pos":"hist-neg"}">${h.delta>=0?"+":""}${h.delta} ${h.type==="pearl"?"🦪":CURRENCY_CODE}</span></div>`).join("")||`<div class="auth-sub">Belum ada riwayat.</div>`;openModal("PROFIL",tabs+body);if(profTab==="ktp")drawAvatar(document.getElementById("ktp-avatar"),acc);document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{profTab=b.dataset.ptab;renderProfile()})}
-    function renderWork(){if(!acc||isGuest)return openModal("KERJA","Masuk dulu untuk ambil kontrak.");if(acc.activeJob&&acc.activeJob.deadlineAt&&Date.now()>=acc.activeJob.deadlineAt){clearJobVisual();acc.activeJob=null;saveAccount(acc);return openModal("Waktu Habis","Kontrak dibatalkan.")}if(!acc.activeJob){clearJobVisual();openModal("KERJA",CARGO_JOBS.map(j=>`<div class="shop-card" style="text-align:left;margin-bottom:8px;"><b>📦 ${j.title}</b><div class="auth-sub">${j.from} → ${j.to} · ${formatKpl(j.pay)}</div><button class="btn btn-gold" data-job="${j.id}" type="button">Ambil</button></div>`).join(""));document.querySelectorAll("[data-job]").forEach(btn=>btn.onclick=()=>{const j=CARGO_JOBS.find(x=>x.id===btn.dataset.job);if(!j)return;acc.activeJob={...j,stage:"pickup",deadlineAt:Date.now()+(j.limitSec||240)*1000};saveAccount(acc);drawJobRoute(acc.activeJob,true);renderWork()});return}const job=acc.activeJob,isPickup=job.stage==="pickup",cpPort=PORTS.find(p=>p.name===(isPickup?job.from:job.to)),pos=marker?.getLatLng(),near=(pos&&cpPort)?Math.hypot(pos.lat-cpPort.lat,pos.lng-cpPort.lon)<=2.2:false,finalPay=Math.round(job.pay*(activeShip().mult||1)),leftSec=Math.max(0,Math.ceil((job.deadlineAt-Date.now())/1000));openModal("CHECKPOINT",`<div class="shop-card" style="text-align:left;"><b>${job.title}</b><div class="auth-sub">Tahap: <b>${isPickup?"Ambil di "+job.from:"Antar ke "+job.to}</b></div><div class="auth-sub">Sisa: <b id="job-timer">${formatLeft(leftSec)}</b> · Upah: <b>${formatKpl(finalPay)}</b></div></div><button class="btn btn-gold" id="btn-step" style="margin-top:8px;" ${near?"":"disabled"} type="button">${isPickup?"Ambil Barang":"Selesaikan"}</button><button class="btn" id="btn-cancel-job" style="margin-top:6px;" type="button">Batalkan</button>`);if(workTick)clearInterval(workTick);workTick=setInterval(()=>{if(!acc?.activeJob)return clearJobVisual();const rem=Math.max(0,Math.ceil((acc.activeJob.deadlineAt-Date.now())/1000));const el=document.getElementById("job-timer");if(el)el.textContent=formatLeft(rem);if(rem<=0){clearJobVisual();acc.activeJob=null;saveAccount(acc);openModal("Waktu Habis","Kontrak gagal.")}},500);document.getElementById("btn-step")?.addEventListener("click",()=>{if(acc.activeJob.stage==="pickup"){acc.activeJob.stage="deliver";saveAccount(acc);drawJobRoute(acc.activeJob,true);renderWork();return}clearJobVisual();acc.kpg+=finalPay;acc.missions=(acc.missions||0)+1;acc.city=job.to;pushHistory(acc,"kpl",`Antar ${job.title}`,finalPay);acc.activeJob=null;saveAccount(acc);syncHud();openModal("Selesai",`Kamu menerima +${formatKpl(finalPay)}.`)});document.getElementById("btn-cancel-job")?.addEventListener("click",()=>{clearJobVisual();acc.activeJob=null;saveAccount(acc);renderWork()})}
-    
-    function renderMenu(){
-  const pos=marker?.getLatLng();
-  openModal("MENU",`<div style="display:flex;flex-direction:column;gap:8px;"><button class="btn" id="m-home" type="button">Beranda (Simpan Sesi)</button><button class="btn" id="m-fit" type="button">Reset Peta ID</button><button class="btn" id="m-add-port" type="button">⚓ Buat Pelabuhan di Posisi Kapal</button><button class="btn" id="m-logout" style="color:#fca5a5;" type="button">Keluar Akun</button></div>`);
-  document.getElementById("m-home").onclick=()=>{document.getElementById("backdrop").classList.add("hidden");showLanding()};
-  document.getElementById("m-fit").onclick=()=>{document.getElementById("backdrop").classList.add("hidden");worldMap?.fitBounds(ID_BOUNDS,{padding:[20,20]})};
-  document.getElementById("m-add-port").onclick=()=>{
-    if(!pos)return showLandToast("⛔ Posisi kapal belum siap.");
-    const name=prompt("Nama pelabuhan baru:");
-    if(!name||name.trim().length<2)return;
-    const newPort={name:name.trim(),region:acc?.prov||"Nusantara",lat:Number(pos.lat.toFixed(4)),lon:Number(pos.lng.toFixed(4)),info:"Pelabuhan buatan nakhoda.",custom:true};
-    saveCustomPort(newPort);
-    const m=L.circleMarker([newPort.lat,newPort.lon],{radius:7,color:"#fff",weight:2,fillColor:"#f59e0b",fillOpacity:.95}).addTo(worldMap).bindTooltip(newPort.name,{permanent:true,direction:"right",offset:[8,0]}).on("click",()=>openModal(`Pelabuhan ${newPort.name}`,`${newPort.region} — ${newPort.info}`));
-    portMarkers.push(m);
-    syncPortLabels();
-    document.getElementById("backdrop").classList.add("hidden");
-    showLandToast(`⚓ Pelabuhan "${newPort.name}" ditambahkan!`);
-  };
-  document.getElementById("m-logout").onclick=()=>{clearJobVisual();document.getElementById("backdrop").classList.add("hidden");acc=null;isGuest=false;try{localStorage.removeItem(SES_KEY)}catch{}showLanding()};
-}
-    document.getElementById("btn-continue-acc").onclick=()=>{const s=getSavedAccount();if(s){acc=s;isGuest=false;enterWorld(false)}};
-    document.getElementById("btn-switch-acc").onclick=()=>{acc=null;isGuest=false;try{localStorage.removeItem(SES_KEY)}catch{}syncLandingSessionUI();openAuth("login")};
-    document.getElementById("btn-guest").onclick=()=>enterWorld(true);
-    document.getElementById("btn-open-login").onclick=()=>openAuth("login");
-    document.getElementById("btn-open-reg").onclick=()=>openAuth("reg");
-    document.getElementById("tab-login").onclick=()=>openAuth("login");
-    document.getElementById("tab-reg").onclick=()=>openAuth("reg");
-    document.getElementById("auth-back").onclick=showLanding;
-    const provEl=document.getElementById("r-prov"),cityEl=document.getElementById("r-city");
-    provEl.innerHTML=Object.keys(PROV_MAP).map(p=>`<option>${p}</option>`).join("");
-    const syncCity=()=>{cityEl.innerHTML=(PROV_MAP[provEl.value]||[]).map(c=>`<option>${c}</option>`).join("")};
-    provEl.onchange=syncCity;syncCity();
-    document.getElementById("gen-male").onclick=()=>{draft.gender="male";drawAvatar(document.getElementById("avatar-canvas"),draft)};
-    document.getElementById("gen-female").onclick=()=>{draft.gender="female";drawAvatar(document.getElementById("avatar-canvas"),draft)};
-    document.querySelectorAll("[data-cyc]").forEach(b=>b.onclick=()=>{draft[b.dataset.cyc]=(draft[b.dataset.cyc]+1)%4;drawAvatar(document.getElementById("avatar-canvas"),draft)});
-    document.getElementById("btn-rand").onclick=()=>{["skin","hair","shirt","adat"].forEach(k=>draft[k]=Math.floor(Math.random()*4));drawAvatar(document.getElementById("avatar-canvas"),draft)};
-    document.getElementById("login-form").onsubmit=e=>{e.preventDefault();const em=document.getElementById("l-email").value.trim().toLowerCase(),f=readDB().accounts[em];if(!f||f.pass!==cnHash(document.getElementById("l-pass").value)){document.getElementById("auth-err").textContent="Email atau sandi salah.";return}acc=f;saveAccount(acc);enterWorld(false)};
-    document.getElementById("reg-form").onsubmit=e=>{e.preventDefault();const em=document.getElementById("r-email").value.trim().toLowerCase(),pw=document.getElementById("r-pass").value,nk=document.getElementById("r-nick").value.trim();if(pw.length<6||nk.length<2){document.getElementById("auth-err").textContent="Sandi min. 6 & nama min. 2 huruf.";return}if(readDB().accounts[em]){document.getElementById("auth-err").textContent="Email sudah terdaftar.";return}acc={email:em,pass:cnHash(pw),nick:nk,prov:provEl.value,city:cityEl.value,kpg:10000,pearl:174,missions:0,ships:["dayung"],activeShip:"dayung",biz:[],history:[],usedVouchers:[],...draft};saveAccount(acc);enterWorld(false)};
-    document.getElementById("z-in").onclick=()=>worldMap?.zoomIn();
-    document.getElementById("z-out").onclick=()=>worldMap?.zoomOut();
-    document.getElementById("z-id").onclick=()=>worldMap?.fitBounds(ID_BOUNDS,{padding:[20,20]});
-    document.getElementById("d-pass").onclick=renderProfile;document.getElementById("d-shop").onclick=renderShop;document.getElementById("d-work").onclick=renderWork;document.getElementById("d-menu").onclick=renderMenu;
-    document.getElementById("d-biz").onclick=()=>{if(!acc||isGuest)return openModal("Bisnis","Masuk dulu.");openModal("Bisnis Dermaga",`Cabang aktif: ${acc.biz.length}. <button class="btn btn-gold" id="add-biz" type="button">Buka Cabang (${formatKpl(4000)})</button>`);document.getElementById("add-biz")?.addEventListener("click",()=>{if(acc.kpg<4000)return openModal("Kurang",`${CURRENCY_NAME} belum cukup.`);acc.kpg-=4000;acc.biz.push(acc.city);pushHistory(acc,"kpl",`Cabang ${acc.city}`,-4000);saveAccount(acc);syncHud();renderMenu()})};
-    showLanding();setInterval(syncCartaClock,15000);
+    const SES_KEY = "cn_session_v1";
+    const DB_KEY = "cn_db_v1";
+    const CUSTOM_PORTS_KEY = "cn_custom_ports_v1";
+    const memDB = { active: null, accounts: {} };
+    const ID_BOUNDS = [[-11.5, 94.5], [6.5, 141.5]];
+
+    // =====================================================
+    // 2. DATA WARNA AVATAR, PROVINSI & PELABUHAN
+    // =====================================================
+    const SKINS = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524"];
+    const HAIRS = ["#1c1917", "#451a03", "#78350f", "#d97706"];
+    const SHIRTS = ["#0ea5e9", "#eab308", "#dc2626", "#16a34a"];
+    const PROV_MAP = {
+      "Sulawesi Selatan": ["Makassar", "Parepare"],
+      "Kalimantan Timur": ["Balikpapan", "Samarinda"],
+      "Jawa Timur": ["Surabaya"],
+      "Papua": ["Jayapura"]
+    };
+
+    // Daftar Pelabuhan Bawaan (Edit titik lat/lon di sini)
+    const PORTS = [
+      { name: "Makassar",   region: "Sulawesi Selatan", lat: -5.125,  lon: 119.398, info: "Pelabuhan Soekarno-Hatta & jalur barat." },
+      { name: "Parepare",   region: "Sulawesi Selatan", lat: -4.0135, lon: 119.6255, info: "Jalur pelayaran Selat Makassar." },
+      { name: "Balikpapan", region: "Kalimantan Timur", lat: -1.2379, lon: 116.8529, info: "Gerbang niaga Kalimantan." },
+      { name: "Surabaya",   region: "Jawa Timur",       lat: -7.2575, lon: 112.7521, info: "Tanjung Perak." },
+      { name: "Jayapura",   region: "Papua",            lat: -2.5337, lon: 140.7181, info: "Ujung timur Nusantara." }
+    ];
+
+    // Zona Blokir Daratan
+    const LAND_ZONES = [
+      [[-5.10, 119.445], [-5.10, 119.62], [-5.26, 119.62], [-5.26, 119.445]],
+      [[-3.6, 119.7], [-3.6, 121.2], [-5.6, 121.2], [-5.6, 119.7]]
+    ];
+
+    // Pelabuhan Kustom (Simpan & Baca dari localStorage)
+    function readCustomPorts() {
+      try { return JSON.parse(localStorage.getItem(CUSTOM_PORTS_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function saveCustomPort(port) {
+      const list = readCustomPorts();
+      list.push(port);
+      try { localStorage.setItem(CUSTOM_PORTS_KEY, JSON.stringify(list)); } catch {}
+    }
+    const getAllPorts = () => [...PORTS, ...readCustomPorts()];
+
+    // =====================================================
+    // 3. DATA KAPAL & KONTRAK KERJA
+    // =====================================================
+    const SHIPS = [
+      { id: "dayung", name: "Perahu Dayung", emoji: "🚣", maxKmh: 28, mult: 1,   kpg: 0,     pearl: 0 },
+      { id: "pinisi", name: "Phinisi Niaga", emoji: "⛵", maxKmh: 52, mult: 1.6, kpg: 12000, pearl: 0 },
+      { id: "kargo",  name: "Kapal Kargo",   emoji: "🚢", maxKmh: 75, mult: 2.5, kpg: 0,     pearl: 120 }
+    ];
+    const CARGO_JOBS = [
+      { id: "j1", title: "Rempah & Kopi", from: "Makassar", to: "Balikpapan", pay: 4500, limitSec: 240 },
+      { id: "j2", title: "Semen & Besi",  from: "Surabaya", to: "Makassar",   pay: 6200, limitSec: 300 }
+    ];
+
+    // =====================================================
+    // 4. DATABASE LOKAL, HASH & NOTIFIKASI DARATAN
+    // =====================================================
+    function cnHash(s) {
+      let h = 2166136261;
+      for (let i = 0; i < String(s).length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+    function readDB() {
+      try {
+        const r = localStorage.getItem(DB_KEY);
+        const p = r ? JSON.parse(r) : { accounts: {} };
+        return { accounts: { ...memDB.accounts, ...(p.accounts || {}) } };
+      } catch {
+        return { accounts: memDB.accounts || {} };
+      }
+    }
+    function saveAccount(a) {
+      if (!a?.email) return;
+      memDB.accounts[a.email] = a;
+      memDB.active = a.email;
+      const db = readDB();
+      db.accounts[a.email] = a;
+      try {
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        localStorage.setItem(SES_KEY, a.email);
+      } catch {}
+    }
+    const calcLevel = (a) => 1 + Math.floor((a?.missions || 0) / 2);
+    function pushHistory(a, type, label, delta) {
+      if (!a) return;
+      if (!Array.isArray(a.history)) a.history = [];
+      a.history.unshift({ type, label, delta });
+      if (a.history.length > 40) a.history.length = 40;
+    }
+
+    // Cek Tabrakan Daratan
+    function pointInPoly(lat, lon, poly) {
+      let ins = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+        if (((yi > lon) !== (yj > lon)) && (lat < (xj - xi) * (lon - yi) / ((yj - yi) || 1e-9) + xi)) ins = !ins;
+      }
+      return ins;
+    }
+    const isNearPort = (lat, lon) => getAllPorts().some(p => Math.hypot(lat - p.lat, lon - p.lon) <= 0.045);
+    function isLandBlocked(lat, lon) {
+      if (lat < ID_BOUNDS[0][0] || lat > ID_BOUNDS[1][0] || lon < ID_BOUNDS[0][1] || lon > ID_BOUNDS[1][1]) return true;
+      if (isNearPort(lat, lon)) return false;
+      return LAND_ZONES.some(poly => pointInPoly(lat, lon, poly));
+    }
+
+    let toastTimer = null, lastToastAt = 0;
+    function showLandToast(msg = "⛔ Tidak bisa lewat: batas daratan!") {
+      const now = Date.now();
+      if (now - lastToastAt < 1400) return;
+      lastToastAt = now;
+      const el = document.getElementById("land-toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 1800);
+    }
+
+    // =====================================================
+    // 5. VARIABEL GAME & FUNGSI MENU AVATAR
+    // =====================================================
+    const JOY_MAX_R = 40;
+    let acc = null, isGuest = false, bgMap = null, worldMap = null, marker = null, portMarkers = [];
+    let heading = 0, joyPower = 0, joyActive = false, braking = false, speedKmh = 0;
+    let shopTab = "laut", profTab = "ktp", jobRouteLine = null, workTick = null, lastRouteDraw = 0;
+    const draft = { gender: "male", skin: 1, hair: 0, shirt: 0, adat: 1 };
+
+    // Menu Avatar (Gambar Karakter Pixel ke Canvas)
+    function drawAvatar(c, a) {
+      if (!c) return;
+      const ctx = c.getContext("2d"), s = c.width / 12;
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.fillStyle = SHIRTS[(a?.shirt ?? 0) % SHIRTS.length];
+      ctx.fillRect(2.5 * s, 7.5 * s, 7 * s, 4.5 * s);
+      if (((a?.adat ?? 0) % 4) === 1) {
+        ctx.fillStyle = "#efd08c";
+        ctx.fillRect(2.5 * s, 7.5 * s, 7 * s, 1.2 * s);
+      }
+      ctx.fillStyle = SKINS[(a?.skin ?? 1) % SKINS.length];
+      ctx.fillRect(3.5 * s, 3 * s, 5 * s, 4.5 * s);
+      ctx.fillStyle = "#061420";
+      ctx.fillRect(4.5 * s, 5 * s, s, s);
+      ctx.fillRect(6.5 * s, 5 * s, s, s);
+      ctx.fillStyle = HAIRS[(a?.hair ?? 0) % HAIRS.length];
+      ctx.fillRect(3 * s, 1.5 * s, 6 * s, 2.2 * s);
+      if (a?.gender === "female") ctx.fillRect(2.5 * s, 3 * s, 1.2 * s, 4.5 * s);
+    }
+
+    function openModal(t, h) {
+      document.getElementById("m-title").textContent = t;
+      document.getElementById("m-body").innerHTML = h;
+      document.getElementById("backdrop").classList.remove("hidden");
+    }
+    document.getElementById("m-close").onclick = () => document.getElementById("backdrop").classList.add("hidden");
+
+    // =====================================================
+    // 6. JAM WITA, LANDING, AUTH & HUD
+    // =====================================================
+    function syncCartaClock() {
+      const el = document.getElementById("carta-time");
+      if (el) el.textContent = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hour12: false }).replace(":", ".") + " WITA";
+    }
+    function getSavedAccount() {
+      try {
+        const e = localStorage.getItem(SES_KEY) || memDB.active;
+        return e ? (readDB().accounts[e] || null) : null;
+      } catch { return null; }
+    }
+    function syncLandingSessionUI() {
+      const s = getSavedAccount(), box = document.getElementById("saved-session-box"), entry = document.getElementById("auth-entry-btns");
+      if (s) {
+        acc = s; isGuest = false;
+        document.getElementById("saved-nick").textContent = s.nick;
+        document.getElementById("saved-city").textContent = `${s.prov || ""} · ${s.city || ""}`;
+        box.classList.remove("hidden"); entry.classList.add("hidden");
+      } else {
+        box.classList.add("hidden"); entry.classList.remove("hidden");
+      }
+    }
+    function showLanding() {
+      speedKmh = 0; joyPower = 0;
+      document.getElementById("landing").classList.remove("hidden");
+      document.getElementById("auth-layer").classList.add("hidden");
+      document.getElementById("world").classList.add("hidden");
+      syncCartaClock(); syncLandingSessionUI();
+      if (!bgMap && typeof L !== "undefined") {
+        bgMap = L.map("bg-map", { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false });
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { minZoom: 4 }).addTo(bgMap);
+      }
+      if (bgMap) {
+        bgMap.fitBounds(ID_BOUNDS, { padding: [16, 16] });
+        setTimeout(() => { try { bgMap.invalidateSize(); } catch {} }, 80);
+      }
+    }
+    function openAuth(mode) {
+      document.getElementById("auth-err").textContent = "";
+      document.getElementById("auth-layer").classList.remove("hidden");
+      const l = mode === "login";
+      document.getElementById("tab-login").classList.toggle("active", l);
+      document.getElementById("tab-reg").classList.toggle("active", !l);
+      document.getElementById("login-form").classList.toggle("hidden", !l);
+      document.getElementById("reg-form").classList.toggle("hidden", l);
+      if (!l) drawAvatar(document.getElementById("avatar-canvas"), draft);
+    }
+    function syncHud() {
+      const r = Boolean(acc && !isGuest);
+      document.getElementById("hud-name").textContent = r ? acc.nick : "Tamu";
+      document.getElementById("hud-region").textContent = `${acc?.prov || "Sulawesi Selatan"} · ${acc?.city || "Makassar"}`;
+      document.getElementById("hud-stats").classList.toggle("hidden", !r);
+      document.getElementById("hud-guest").classList.toggle("hidden", r);
+      if (r) {
+        document.getElementById("hud-kpg").textContent = formatKpl(acc.kpg);
+        document.getElementById("hud-pearl").textContent = `🦪 ${acc.pearl || 0}`;
+      }
+      drawAvatar(document.getElementById("hud-avatar"), r ? acc : { gender: "male", skin: 0, hair: 0, shirt: 0, adat: 0 });
+    }
+
+    // =====================================================
+    // 7. MASUK PETA DUNIA (ENTER WORLD) & RUTE KERJA
+    // =====================================================
+    const activeShip = () => SHIPS.find(s => s.id === (acc?.activeShip || "dayung")) || SHIPS[0];
+    const shipIcon = () => L.divIcon({
+      className: "", iconSize: [44, 44], iconAnchor: [22, 22],
+      html: `<div style="width:36px;height:36px;border-radius:999px;background:#061420;border:2px solid #efd08c;display:grid;place-items:center;font-size:18px;transform:rotate(${heading}deg)">${activeShip().emoji}</div>`
+    });
+    function syncPortLabels() {
+      if (!worldMap) return;
+      const show = worldMap.getZoom() >= 7;
+      portMarkers.forEach(m => show ? m.openTooltip() : m.closeTooltip());
+    }
+    function clearJobVisual() {
+      if (workTick) { clearInterval(workTick); workTick = null; }
+      try { if (jobRouteLine && worldMap && worldMap.hasLayer(jobRouteLine)) worldMap.removeLayer(jobRouteLine); } catch {}
+      jobRouteLine = null;
+    }
+    function drawJobRoute(job, force = false) {
+      if (!worldMap || !marker || !job || !worldMap._loaded || !worldMap._panes?.overlayPane) return;
+      const now = Date.now();
+      if (!force && now - lastRouteDraw < 400) return;
+      lastRouteDraw = now;
+      const port = getAllPorts().find(p => p.name === (job.stage === "pickup" ? job.from : job.to));
+      if (!port) return;
+      const pos = marker.getLatLng(), ll = [[pos.lat, pos.lng], [port.lat, port.lon]], col = job.stage === "pickup" ? "#38bdf8" : "#efd08c";
+      try {
+        if (jobRouteLine && worldMap.hasLayer(jobRouteLine) && jobRouteLine._path) {
+          jobRouteLine.setLatLngs(ll); jobRouteLine.setStyle({ color: col, weight: 3, dashArray: "7 7" });
+        } else {
+          jobRouteLine = L.polyline(ll, { color: col, weight: 3, dashArray: "7 7" }).addTo(worldMap);
+        }
+      } catch { jobRouteLine = null; }
+    }
+
+    function enterWorld(g) {
+      isGuest = Boolean(g); speedKmh = 0; joyPower = 0;
+      document.getElementById("landing").classList.add("hidden");
+      document.getElementById("auth-layer").classList.add("hidden");
+      document.getElementById("world").classList.remove("hidden");
+      syncHud();
+      const allPorts = getAllPorts();
+      const sp = allPorts.find(p => p.name.toLowerCase() === String(acc?.city || "").toLowerCase()) || PORTS[0];
+      if (!worldMap && typeof L !== "undefined") {
+        worldMap = L.map("map", { zoomControl: false, maxBounds: ID_BOUNDS, maxBoundsViscosity: .85 });
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { minZoom: 4, maxZoom: 18 }).addTo(worldMap);
+        LAND_ZONES.forEach(poly => L.polygon(poly, { color: "transparent", fillOpacity: 0, interactive: false }).addTo(worldMap));
+        portMarkers = allPorts.map(p =>
+          L.circleMarker([p.lat, p.lon], {
+            radius: 7, color: "#fff", weight: 2,
+            fillColor: p.custom ? "#f59e0b" : "#dc2626", fillOpacity: .95
+          }).addTo(worldMap)
+            .bindTooltip(p.name, { permanent: true, direction: "right", offset: [8, 0] })
+            .on("click", () => openModal(`Pelabuhan ${p.name}`, `${p.region} — ${p.info}`))
+        );
+        worldMap.on("zoomend", syncPortLabels);
+        marker = L.marker([sp.lat, sp.lon], { icon: shipIcon(), zIndexOffset: 600 }).addTo(worldMap);
+      } else if (marker) {
+        marker.setLatLng([sp.lat, sp.lon]).setIcon(shipIcon());
+      }
+      if (worldMap) {
+        worldMap.setView([sp.lat, sp.lon], 6);
+        syncPortLabels();
+        setTimeout(() => { try { worldMap.invalidateSize(); } catch {} if (acc?.activeJob) drawJobRoute(acc.activeJob, true); }, 120);
+      }
+    }
+
+    // =====================================================
+    // 8. KONTROL JOYSTICK, REM & PERGERAKAN KAPAL
+    // =====================================================
+    const joyEl = document.getElementById("joystick"), knobEl = document.getElementById("joystick-knob");
+    function updateJoystick(cx, cy) {
+      const r = joyEl.getBoundingClientRect();
+      const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy), cl = Math.min(JOY_MAX_R, d), a = Math.atan2(dy, dx);
+      const kx = Math.cos(a) * cl, ky = Math.sin(a) * cl;
+      knobEl.style.transform = `translate(${kx}px,${ky}px)`;
+      if (d < 8) { joyPower = 0; return; }
+      joyPower = cl / JOY_MAX_R;
+      heading = (Math.round((Math.atan2(kx, -ky) * 180) / Math.PI) + 360) % 360;
+    }
+    joyEl.addEventListener("pointerdown", e => { e.preventDefault(); joyActive = true; joyEl.setPointerCapture(e.pointerId); updateJoystick(e.clientX, e.clientY); });
+    joyEl.addEventListener("pointermove", e => { if (joyActive) updateJoystick(e.clientX, e.clientY); });
+    const resetJoy = () => { joyActive = false; joyPower = 0; knobEl.style.transform = "translate(0px,0px)"; };
+    joyEl.addEventListener("pointerup", resetJoy);
+    joyEl.addEventListener("pointercancel", resetJoy);
+    document.getElementById("brake-btn").addEventListener("pointerdown", e => { e.preventDefault(); braking = true; });
+    window.addEventListener("pointerup", () => { braking = false; });
+
+    setInterval(() => {
+      if (!worldMap || !marker || document.getElementById("world").classList.contains("hidden")) return;
+      const ship = activeShip(), cap = ship.maxKmh || 30, tgt = braking ? 0 : Math.round(joyPower * cap);
+      speedKmh = braking ? Math.max(0, speedKmh - 10) : (speedKmh < tgt ? Math.min(tgt, speedKmh + 4) : Math.max(tgt, speedKmh - 3));
+      if (speedKmh > 0) {
+        const pos = marker.getLatLng(), rad = (heading * Math.PI) / 180, step = (speedKmh / 180) * .015;
+        const nLat = pos.lat + Math.cos(rad) * step, nLon = pos.lng + Math.sin(rad) * step;
+        if (isLandBlocked(nLat, nLon)) {
+          speedKmh = 0;
+          showLandToast("⛔ Tidak bisa lewat: batas daratan!");
+        } else {
+          marker.setLatLng([nLat, nLon]);
+          worldMap.panTo([nLat, nLon], { animate: false });
+          if (acc?.activeJob) drawJobRoute(acc.activeJob);
+        }
+      }
+      marker.setIcon(shipIcon());
+      document.getElementById("speed-pill").textContent = `${ship.emoji} ${speedKmh} km/j`;
+    }, 100);
+
+    // =====================================================
+    // 9. MENU TOKO, PROFIL, KERJA & BUAT PELABUHAN
+    // =====================================================
+    const formatLeft = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, "0")}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+
+    // Menu Toko & Voucher
+    function renderShop() {
+      if (!acc || isGuest) return openModal("TOKO", "Masuk atau terbitkan paspor dulu.");
+      if (!Array.isArray(acc.usedVouchers)) acc.usedVouchers = [];
+      const head = `<div class="auth-sub">Saldo: <b>${formatKpl(acc.kpg)}</b> · <b>🦪 ${acc.pearl || 0}</b></div><div class="shop-tabs"><button class="shop-tab ${shopTab === "laut" ? "active" : ""}" data-tab="laut" type="button">Armada</button><button class="shop-tab ${shopTab === "boost" ? "active" : ""}" data-tab="boost" type="button">Voucher</button></div>`;
+      const body = shopTab === "laut"
+        ? `<div class="shop-grid">` + SHIPS.map(s => {
+            const own = acc.ships.includes(s.id), act = acc.activeShip === s.id;
+            return `<div class="shop-card ${act ? "owned" : ""}"><div>${s.emoji}</div><b>${s.name}</b><div class="price">${act ? "Dipakai" : (s.pearl ? "🦪 " + s.pearl : formatKpl(s.kpg))}</div>${own ? (act ? "" : `<button class="btn btn-gold" data-eq="${s.id}" type="button">Pakai</button>`) : `<button class="btn btn-gold" data-buy-ship="${s.id}" type="button">Beli</button>`}</div>`;
+          }).join("") + `</div>`
+        : `<div class="voucher-row"><input id="voucher-in" placeholder="Kode voucher (TROZNAV)" type="text" /><button class="btn" id="voucher-btn" style="width:auto;" type="button">Tukar</button></div>`;
+      openModal("TOKO", head + body);
+      document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { shopTab = b.dataset.tab; renderShop(); });
+      document.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { acc.activeShip = b.dataset.eq; saveAccount(acc); marker?.setIcon(shipIcon()); renderShop(); });
+      document.querySelectorAll("[data-buy-ship]").forEach(b => b.onclick = () => {
+        const s = SHIPS.find(x => x.id === b.dataset.buyShip); if (!s) return;
+        if (s.pearl > 0) { if (acc.pearl < s.pearl) return openModal("Kurang", "Mutiara belum cukup."); acc.pearl -= s.pearl; pushHistory(acc, "pearl", `Beli ${s.name}`, -s.pearl); }
+        else { if (acc.kpg < s.kpg) return openModal("Kurang", `${CURRENCY_NAME} belum cukup.`); acc.kpg -= s.kpg; pushHistory(acc, "kpl", `Beli ${s.name}`, -s.kpg); }
+        acc.ships.push(s.id); acc.activeShip = s.id; saveAccount(acc); syncHud(); marker?.setIcon(shipIcon()); renderShop();
+      });
+      document.getElementById("voucher-btn")?.addEventListener("click", () => {
+        const c = (document.getElementById("voucher-in")?.value || "").trim().toUpperCase();
+        if (c !== "TROZNAV") return openModal("Invalid", "Kode tidak dikenali.");
+        if (acc.usedVouchers.includes(c)) return openModal("Sudah Diklaim", "Voucher hanya bisa dipakai 1 kali per akun.");
+        acc.usedVouchers.push(c); acc.pearl = (acc.pearl || 0) + 50; pushHistory(acc, "pearl", "Voucher TROZNAV", 50);
+        saveAccount(acc); syncHud(); openModal("Berhasil", "+50 Mutiara ditambahkan.");
+      });
+    }
+
+    // Menu Profil / Paspor
+    function renderProfile() {
+      if (!acc || isGuest) return openModal("PROFIL", "Masuk dulu untuk melihat paspor.");
+      const nik = `CN-${String(cnHash(acc.email)).slice(0, 8).toUpperCase()}`;
+      const tabs = `<div class="prof-tabs"><button class="prof-tab ${profTab === "ktp" ? "active" : ""}" data-ptab="ktp" type="button">KTP</button><button class="prof-tab ${profTab === "hist" ? "active" : ""}" data-ptab="hist" type="button">Riwayat</button></div>`;
+      const body = profTab === "ktp"
+        ? `<div class="ktp-card"><div class="ktp-head">PELABUHAN ${String(acc.city || "MAKASSAR").toUpperCase()}</div><div class="ktp-grid"><div><div class="ktp-row"><span>NIK</span><b>: ${nik}</b></div><div class="ktp-row"><span>Nama</span><b>: ${acc.nick}</b></div><div class="ktp-row"><span>Lv.</span><b>: ${calcLevel(acc)}</b></div></div><canvas height="72" id="ktp-avatar" width="72"></canvas></div></div>`
+        : (acc.history || []).map(h => `<div class="hist-item"><span>${h.label}</span><span class="${h.delta >= 0 ? "hist-pos" : "hist-neg"}">${h.delta >= 0 ? "+" : ""}${h.delta} ${h.type === "pearl" ? "🦪" : CURRENCY_CODE}</span></div>`).join("") || `<div class="auth-sub">Belum ada riwayat.</div>`;
+      openModal("PROFIL", tabs + body);
+      if (profTab === "ktp") drawAvatar(document.getElementById("ktp-avatar"), acc);
+      document.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => { profTab = b.dataset.ptab; renderProfile(); });
+    }
+
+    // Menu Kerja Kargo
+    function renderWork() {
+      if (!acc || isGuest) return openModal("KERJA", "Masuk dulu untuk ambil kontrak.");
+      if (acc.activeJob && acc.activeJob.deadlineAt && Date.now() >= acc.activeJob.deadlineAt) {
+        clearJobVisual(); acc.activeJob = null; saveAccount(acc); return openModal("Waktu Habis", "Kontrak dibatalkan.");
+      }
+      if (!acc.activeJob) {
+        clearJobVisual();
+        openModal("KERJA", CARGO_JOBS.map(j => `<div class="shop-card" style="text-align:left;margin-bottom:8px;"><b>📦 ${j.title}</b><div class="auth-sub">${j.from} → ${j.to} · ${formatKpl(j.pay)}</div><button class="btn btn-gold" data-job="${j.id}" type="button">Ambil</button></div>`).join(""));
+        document.querySelectorAll("[data-job]").forEach(btn => btn.onclick = () => {
+          const j = CARGO_JOBS.find(x => x.id === btn.dataset.job); if (!j) return;
+          acc.activeJob = { ...j, stage: "pickup", deadlineAt: Date.now() + (j.limitSec || 240) * 1000 };
+          saveAccount(acc); drawJobRoute(acc.activeJob, true); renderWork();
+        });
+        return;
+      }
+      const job = acc.activeJob, isPickup = job.stage === "pickup";
+      const cpPort = getAllPorts().find(p => p.name === (isPickup ? job.from : job.to));
+      const pos = marker?.getLatLng(), near = (pos && cpPort) ? Math.hypot(pos.lat - cpPort.lat, pos.lng - cpPort.lon) <= 2.2 : false;
+      const finalPay = Math.round(job.pay * (activeShip().mult || 1));
+      const leftSec = Math.max(0, Math.ceil((job.deadlineAt - Date.now()) / 1000));
+      openModal("CHECKPOINT", `<div class="shop-card" style="text-align:left;"><b>${job.title}</b><div class="auth-sub">Tahap: <b>${isPickup ? "Ambil di " + job.from : "Antar ke " + job.to}</b></div><div class="auth-sub">Sisa: <b id="job-timer">${formatLeft(leftSec)}</b> · Upah: <b>${formatKpl(finalPay)}</b></div></div><button class="btn btn-gold" id="btn-step" style="margin-top:8px;" ${near ? "" : "disabled"} type="button">${isPickup ? "Ambil Barang" : "Selesaikan"}</button><button class="btn" id="btn-cancel-job" style="margin-top:6px;" type="button">Batalkan</button>`);
+      if (workTick) clearInterval(workTick);
+      workTick = setInterval(() => {
+        if (!acc?.activeJob) return clearJobVisual();
+        const rem = Math.max(0, Math.ceil((acc.activeJob.deadlineAt - Date.now()) / 1000));
+        const el = document.getElementById("job-timer"); if (el) el.textContent = formatLeft(rem);
+        if (rem <= 0) { clearJobVisual(); acc.activeJob = null; saveAccount(acc); openModal("Waktu Habis", "Kontrak gagal."); }
+      }, 500);
+      document.getElementById("btn-step")?.addEventListener("click", () => {
+        if (acc.activeJob.stage === "pickup") { acc.activeJob.stage = "deliver"; saveAccount(acc); drawJobRoute(acc.activeJob, true); renderWork(); return; }
+        clearJobVisual(); acc.kpg += finalPay; acc.missions = (acc.missions || 0) + 1; acc.city = job.to;
+        pushHistory(acc, "kpl", `Antar ${job.title}`, finalPay); acc.activeJob = null; saveAccount(acc); syncHud();
+        openModal("Selesai", `Kamu menerima +${formatKpl(finalPay)}.`);
+      });
+      document.getElementById("btn-cancel-job")?.addEventListener("click", () => { clearJobVisual(); acc.activeJob = null; saveAccount(acc); renderWork(); });
+    }
+
+    // Menu Utama + Tombol Buat Pelabuhan Sendiri
+    function renderMenu() {
+      const pos = marker?.getLatLng();
+      openModal("MENU", `
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn" id="m-home" type="button">Beranda (Simpan Sesi)</button>
+          <button class="btn" id="m-fit" type="button">Reset Peta ID</button>
+          <button class="btn" id="m-add-port" type="button">⚓ Buat Pelabuhan di Posisi Kapal</button>
+          <button class="btn" id="m-logout" style="color:#fca5a5;" type="button">Keluar Akun</button>
+        </div>
+      `);
+      document.getElementById("m-home").onclick = () => { document.getElementById("backdrop").classList.add("hidden"); showLanding(); };
+      document.getElementById("m-fit").onclick = () => { document.getElementById("backdrop").classList.add("hidden"); worldMap?.fitBounds(ID_BOUNDS, { padding: [20, 20] }); };
+      document.getElementById("m-add-port").onclick = () => {
+        if (!pos) return showLandToast("⛔ Posisi kapal belum siap.");
+        const name = prompt("Nama pelabuhan baru:");
+        if (!name || name.trim().length < 2) return;
+        const newPort = {
+          name: name.trim(), region: acc?.prov || "Nusantara",
+          lat: Number(pos.lat.toFixed(4)), lon: Number(pos.lng.toFixed(4)),
+          info: "Pelabuhan buatan nakhoda.", custom: true
+        };
+        saveCustomPort(newPort);
+        const m = L.circleMarker([newPort.lat, newPort.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#f59e0b", fillOpacity: .95 })
+          .addTo(worldMap)
+          .bindTooltip(newPort.name, { permanent: true, direction: "right", offset: [8, 0] })
+          .on("click", () => openModal(`Pelabuhan ${newPort.name}`, `${newPort.region} — ${newPort.info}`));
+        portMarkers.push(m); syncPortLabels();
+        document.getElementById("backdrop").classList.add("hidden");
+        showLandToast(`⚓ Pelabuhan "${newPort.name}" ditambahkan!`);
+      };
+      document.getElementById("m-logout").onclick = () => {
+        clearJobVisual(); document.getElementById("backdrop").classList.add("hidden");
+        acc = null; isGuest = false; try { localStorage.removeItem(SES_KEY); } catch {} showLanding();
+      };
+    }
+
+    // =====================================================
+    // 10. EVENT TOMBOL LANDING, FORM & DOCK BAWAH
+    // =====================================================
+    document.getElementById("btn-continue-acc").onclick = () => { const s = getSavedAccount(); if (s) { acc = s; isGuest = false; enterWorld(false); } };
+    document.getElementById("btn-switch-acc").onclick = () => { acc = null; isGuest = false; try { localStorage.removeItem(SES_KEY); } catch {} syncLandingSessionUI(); openAuth("login"); };
+    document.getElementById("btn-guest").onclick = () => enterWorld(true);
+    document.getElementById("btn-open-login").onclick = () => openAuth("login");
+    document.getElementById("btn-open-reg").onclick = () => openAuth("reg");
+    document.getElementById("tab-login").onclick = () => openAuth("login");
+    document.getElementById("tab-reg").onclick = () => openAuth("reg");
+    document.getElementById("auth-back").onclick = showLanding;
+
+    const provEl = document.getElementById("r-prov"), cityEl = document.getElementById("r-city");
+    provEl.innerHTML = Object.keys(PROV_MAP).map(p => `<option>${p}</option>`).join("");
+    const syncCity = () => { cityEl.innerHTML = (PROV_MAP[provEl.value] || []).map(c => `<option>${c}</option>`).join(""); };
+    provEl.onchange = syncCity; syncCity();
+
+    // Event Tombol Menu Avatar
+    document.getElementById("gen-male").onclick = () => { draft.gender = "male"; drawAvatar(document.getElementById("avatar-canvas"), draft); };
+    document.getElementById("gen-female").onclick = () => { draft.gender = "female"; drawAvatar(document.getElementById("avatar-canvas"), draft); };
+    document.querySelectorAll("[data-cyc]").forEach(b => b.onclick = () => { draft[b.dataset.cyc] = (draft[b.dataset.cyc] + 1) % 4; drawAvatar(document.getElementById("avatar-canvas"), draft); });
+    document.getElementById("btn-rand").onclick = () => { ["skin", "hair", "shirt", "adat"].forEach(k => draft[k] = Math.floor(Math.random() * 4)); drawAvatar(document.getElementById("avatar-canvas"), draft); };
+
+    // Submit Login & Daftar
+    document.getElementById("login-form").onsubmit = e => {
+      e.preventDefault();
+      const em = document.getElementById("l-email").value.trim().toLowerCase(), f = readDB().accounts[em];
+      if (!f || f.pass !== cnHash(document.getElementById("l-pass").value)) { document.getElementById("auth-err").textContent = "Email atau sandi salah."; return; }
+      acc = f; saveAccount(acc); enterWorld(false);
+    };
+    document.getElementById("reg-form").onsubmit = e => {
+      e.preventDefault();
+      const em = document.getElementById("r-email").value.trim().toLowerCase(), pw = document.getElementById("r-pass").value, nk = document.getElementById("r-nick").value.trim();
+      if (pw.length < 6 || nk.length < 2) { document.getElementById("auth-err").textContent = "Sandi min. 6 & nama min. 2 huruf."; return; }
+      if (readDB().accounts[em]) { document.getElementById("auth-err").textContent = "Email sudah terdaftar."; return; }
+      acc = { email: em, pass: cnHash(pw), nick: nk, prov: provEl.value, city: cityEl.value, kpg: 10000, pearl: 174, missions: 0, ships: ["dayung"], activeShip: "dayung", biz: [], history: [], usedVouchers: [], ...draft };
+      saveAccount(acc); enterWorld(false);
+    };
+
+    // Tombol Zoom & Dock Bawah
+    document.getElementById("z-in").onclick = () => worldMap?.zoomIn();
+    document.getElementById("z-out").onclick = () => worldMap?.zoomOut();
+    document.getElementById("z-id").onclick = () => worldMap?.fitBounds(ID_BOUNDS, { padding: [20, 20] });
+    document.getElementById("d-pass").onclick = renderProfile;
+    document.getElementById("d-shop").onclick = renderShop;
+    document.getElementById("d-work").onclick = renderWork;
+    document.getElementById("d-menu").onclick = renderMenu;
+    document.getElementById("d-biz").onclick = () => {
+      if (!acc || isGuest) return openModal("Bisnis", "Masuk dulu.");
+      openModal("Bisnis Dermaga", `Cabang aktif: ${acc.biz.length}. <button class="btn btn-gold" id="add-biz" type="button">Buka Cabang (${formatKpl(4000)})</button>`);
+      document.getElementById("add-biz")?.addEventListener("click", () => {
+        if (acc.kpg < 4000) return openModal("Kurang", `${CURRENCY_NAME} belum cukup.`);
+        acc.kpg -= 4000; acc.biz.push(acc.city); pushHistory(acc, "kpl", `Cabang ${acc.city}`, -4000);
+        saveAccount(acc); syncHud(); renderMenu();
+      });
+    };
+
+    // Jalankan Aplikasi
+    showLanding();
+    setInterval(syncCartaClock, 15000);
   </script>
 </body>
 </html>
