@@ -301,7 +301,9 @@
       if (a.history.length > 40) a.history.length = 40;
     }
 
-    let LAND_POLYS = [];
+        let LAND_POLYS = [];
+    let landMaskStatus = "loading";
+
     function buildLandPolys(geojson) {
       const out = [];
       const feats = geojson?.features || (geojson?.type === "Feature" ? [geojson] : []);
@@ -323,15 +325,26 @@
       }
       return out;
     }
-    async function loadWorldLandMask() {
-      if (typeof topojson === "undefined") return;
-      try {
-        const res = await fetch("https://unpkg.com/world-atlas@2/land-50m.json");
-        if (!res.ok) return;
-        const topo = await res.json();
-        LAND_POLYS = buildLandPolys(topojson.feature(topo, topo.objects.land));
-      } catch {}
+
+    async function loadWorldLandMask(attempt = 1) {
+      if (typeof topojson === "undefined") { landMaskStatus = "fallback"; return; }
+      const urls = [
+        "https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json",
+        "https://unpkg.com/world-atlas@2/land-50m.json"
+      ];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const topo = await res.json();
+          const polys = buildLandPolys(topojson.feature(topo, topo.objects.land));
+          if (polys.length) { LAND_POLYS = polys; landMaskStatus = "ready"; return; }
+        } catch {}
+      }
+      landMaskStatus = "fallback";
+      if (attempt < 3) setTimeout(() => loadWorldLandMask(attempt + 1), 3000);
     }
+
     function pointInRing(lat, lon, ring) {
       let ins = false;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -340,17 +353,25 @@
       }
       return ins;
     }
-    const isNearPort = (lat, lon) => getAllPorts().some(p => Math.hypot(lat - p.lat, lon - p.lon) <= 0.02);
+
+    const isNearPort = (lat, lon) => getAllPorts().some(p => Math.hypot(lat - p.lat, lon - p.lon) <= 0.012);
+
     function isLandBlocked(lat, lon) {
       if (lat < -85 || lat > 85 || lon < -180 || lon > 180) return true;
       if (isNearPort(lat, lon)) return false;
-      if (!LAND_POLYS.length) return LAND_ZONES.some(poly => pointInRing(lat, lon, poly));
+      if (!LAND_POLYS.length) {
+        if (speedKmh > 0) {
+          showLandToast(landMaskStatus === "loading" ? "⏳ Memuat peta daratan dunia..." : "⚠️ Mode darurat: batas daratan terbatas.");
+        }
+        return LAND_ZONES.some(poly => pointInRing(lat, lon, poly));
+      }
       for (const p of LAND_POLYS) {
         if (lat < p.minLat || lat > p.maxLat || lon < p.minLon || lon > p.maxLon) continue;
         if (pointInRing(lat, lon, p.outer) && !p.holes.some(h => pointInRing(lat, lon, h))) return true;
       }
       return false;
     }
+
 
     let toastTimer = null, lastToastAt = 0;
     function showLandToast(msg = "⛔ Tidak bisa lewat: batas daratan!") {
