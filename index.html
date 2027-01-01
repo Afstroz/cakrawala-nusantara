@@ -77,12 +77,6 @@
     .shop-card { background:#0b2030; border:1px solid rgba(239,208,140,.25); border-radius:10px; padding:10px; text-align:center; }
     .shop-card.owned { border-color:#4ade80; }
     .price { color:var(--gold); font-weight:700; font-size:12px; margin:6px 0; }
-    .ktp-card { background:linear-gradient(135deg,#16384f,#0a1e2d); border:1px solid var(--line); border-radius:12px; padding:12px; }
-    .ktp-head { font-size:11px; color:var(--gold); font-weight:800; margin-bottom:8px; }
-    .ktp-grid { display:flex; justify-content:space-between; gap:10px; }
-    .ktp-row { font-size:12px; margin-bottom:3px; }
-    .ktp-row span { display:inline-block; width:64px; color:var(--muted); }
-    .hist-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.08); font-size:12px; }
     .hist-pos { color:#4ade80; font-weight:700; }
     .hist-neg { color:#f87171; font-weight:700; }
     .work-banner { display:flex; gap:10px; align-items:center; background:#0b2234; border:1px solid rgba(239,208,140,.35); border-radius:12px; padding:10px 12px; margin-bottom:12px; }
@@ -95,9 +89,28 @@
     .job-pill { display:inline-block; font-size:10px; font-weight:800; letter-spacing:.6px; padding:3px 8px; border-radius:999px; background:rgba(74,222,128,.16); color:#86efac; border:1px solid rgba(74,222,128,.4); margin-bottom:8px; }
     .job-route-bar { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; font-weight:700; margin:10px 0; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,.1); }
     .job-dock-box { background:#071927; border:1px solid rgba(239,208,140,.22); border-radius:10px; padding:9px 10px; margin-bottom:8px; }
- 
+
+    .prof-hero { display:grid; grid-template-columns:74px 1fr auto; gap:10px; align-items:center; background:linear-gradient(155deg,#102b42,#051624); border:1.5px solid rgba(239,208,140,.55); border-radius:14px; padding:12px; margin-bottom:10px; box-shadow:inset 0 1px 0 rgba(255,255,255,.1); }
+    .prof-avatar-box { width:70px; height:70px; border-radius:14px; border:2px solid var(--gold); background:radial-gradient(circle at 50% 25%,rgba(56,189,248,.22),#05131e 72%); display:grid; place-items:center; overflow:hidden; }
+    .prof-kicker { font-size:10px; letter-spacing:1px; color:var(--muted); font-weight:700; }
+    .prof-name { font-size:16px; font-weight:800; color:#eef6fb; line-height:1.2; margin:2px 0; }
+    .prof-sub { font-size:11px; color:var(--muted); }
+    .prof-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; font-size:11px; color:var(--gold); font-weight:700; }
+    .prof-actions { display:flex; flex-direction:column; gap:6px; }
+    .prof-actions .btn { padding:7px 10px; font-size:11px; white-space:nowrap; }
+    .prof-stats-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px; }
+    .stat-tile { background:#0b2030; border:1px solid rgba(239,208,140,.25); border-radius:12px; padding:10px 12px; display:flex; align-items:center; gap:10px; }
+    .stat-ico { font-size:18px; line-height:1; flex:0 0 auto; }
+    .stat-val { font-size:14px; font-weight:800; color:#eef6fb; }
+    .stat-lbl { font-size:11px; color:var(--muted); margin-top:2px; }
+    .hist-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:8px 0; }
+    .hist-filters { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    .hist-chip { padding:6px 10px; border-radius:999px; border:1px solid rgba(239,208,140,.3); background:#0b2030; color:#eef6fb; font-size:11px; font-weight:700; cursor:pointer; }
+    .hist-chip.active { background:linear-gradient(180deg,#efd08c,#c89d4c); color:#071927; border-color:var(--gold); }
+    .hist-card { background:#0b2030; border:1px solid rgba(239,208,140,.2); border-radius:12px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .hist-time { font-size:11px; color:var(--muted); margin-top:2px; }
+    @media (max-width:420px) { .prof-hero { grid-template-columns:64px 1fr; } .prof-actions { grid-column:1/-1; flex-direction:row; } }
   </style>
-      
 </head>
 <body>
   <div id="cn-root">
@@ -198,7 +211,7 @@
     const memDB = { active: null, accounts: {} };
     const ID_BOUNDS = [[-11.5, 94.5], [6.5, 141.5]];
 
-    // =====================================================
+     // =====================================================
     // 2. DATA AVATAR, PROVINSI, PELABUHAN & ZONA DARAT
     // =====================================================
     const SKINS = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524"];
@@ -293,13 +306,12 @@
       try { localStorage.setItem(DB_KEY, JSON.stringify(db)); localStorage.setItem(SES_KEY, a.email); } catch {}
     }
     const calcLevel = (a) => 1 + Math.floor((a?.missions || 0) / 2);
-        function pushHistory(a, type, label, delta, port = a?.city) {
+    function pushHistory(a, type, label, delta, port = a?.city) {
       if (!a) return;
       if (!Array.isArray(a.history)) a.history = [];
       a.history.unshift({ type, label, delta, port, time: Date.now() });
       if (a.history.length > 40) a.history.length = 40;
     }
-
 
     let LAND_POLYS = [];
     let landMaskStatus = "loading";
@@ -383,14 +395,13 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add("hidden"), 1800);
     }
-
-    // =====================================================
+// =====================================================
     // 5. STATE GLOBAL, MODAL & RENDER AVATAR PIXEL
     // =====================================================
     const JOY_MAX_R = 40;
     let acc = null, isGuest = false, bgMap = null, worldMap = null, marker = null, portMarkers = [];
     let heading = 0, joyPower = 0, joyActive = false, braking = false, speedKmh = 0;
-    let shopTab = "laut", profTab = "ktp", workScope = "provinsi";
+    let shopTab = "laut", workScope = "provinsi", histFilter = "all";
     let jobRouteLine = null, workTick = null, lastRouteDraw = 0;
     const draft = { gender: "male", skin: 1, hair: 0, shirt: 0, adat: 1 };
 
@@ -571,7 +582,8 @@
         worldMap.setView([sp.lat, sp.lon], 6); syncPortLabels();
         setTimeout(() => { try { worldMap.invalidateSize(); } catch {} if (acc?.activeJob) { drawJobRoute(acc.activeJob, true); syncJobCheckpointZone(); } }, 120);
       }
-      }
+    }
+
     // =====================================================
     // 8. KLAKSON, LINGKARAN KUNING & LABEL JARAK CHECKPOINT
     // =====================================================
@@ -690,8 +702,7 @@
       }
     }
     document.getElementById("horn-btn")?.addEventListener("click", triggerHornAction);
-
-    // =====================================================
+// =====================================================
     // 9. KONTROL JOYSTICK, REM & PERGERAKAN KAPAL
     // =====================================================
     const joyEl = document.getElementById("joystick"), knobEl = document.getElementById("joystick-knob");
@@ -825,20 +836,6 @@
         saveAccount(acc); syncHud(); openModal("Berhasil", "+50 Mutiara ditambahkan.");
       });
     }
-
-    function renderProfile() {
-      if (!acc || isGuest) return openModal("PROFIL", "Masuk dulu untuk melihat paspor.");
-      const nik = `CN-${String(cnHash(acc.email)).slice(0, 8).toUpperCase()}`;
-      const tabs = `<div class="prof-tabs"><button class="prof-tab ${profTab === "ktp" ? "active" : ""}" data-ptab="ktp" type="button">KTP</button><button class="prof-tab ${profTab === "hist" ? "active" : ""}" data-ptab="hist" type="button">Riwayat</button></div>`;
-      const body = profTab === "ktp"
-        ? `<div class="ktp-card"><div class="ktp-head">PELABUHAN ${String(acc.city || "MAKASSAR").toUpperCase()}</div><div class="ktp-grid"><div><div class="ktp-row"><span>NIK</span><b>: ${nik}</b></div><div class="ktp-row"><span>Nama</span><b>: ${acc.nick}</b></div><div class="ktp-row"><span>Lv.</span><b>: ${calcLevel(acc)}</b></div><div class="ktp-row"><span>XP</span><b>: ${acc.xp || 0}</b></div></div><canvas height="72" id="ktp-avatar" width="72"></canvas></div></div>`
-        : (acc.history || []).map(h => `<div class="hist-item"><span>${h.label}</span><span class="${h.delta >= 0 ? "hist-pos" : "hist-neg"}">${h.delta >= 0 ? "+" : ""}${h.delta} ${h.type === "pearl" ? "🦪" : CURRENCY_CODE}</span></div>`).join("") || `<div class="auth-sub">Belum ada riwayat.</div>`;
-      openModal("PROFIL", tabs + body);
-      if (profTab === "ktp") drawAvatar(document.getElementById("ktp-avatar"), acc);
-      document.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => { profTab = b.dataset.ptab; renderProfile(); });
-    }
-
-        let histFilter = "all";
 
     function formatHistTime(ts) {
       if (!ts) return "Baru saja";
@@ -983,6 +980,8 @@
       });
     }
 
+    function renderWork() {
+      if (!acc || isGuest) return openModal("KERJA PELABUHAN", "Masuk atau terbitkan paspor dulu.");
 
       const banner = `
         <div class="work-banner">
