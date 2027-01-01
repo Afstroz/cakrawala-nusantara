@@ -480,18 +480,28 @@
       return 0.72 + (clamped - 6) * 0.14; // zoom 6 = 1x, zoom 16 = ~2.4x, zoom 18 = ~2.68x
     }
 
+        // //Ikon kapal + jejak air (wake) yang berputar sesuai haluan
     const shipIcon = () => {
       const scale = getShipScale();
-      const box = Math.round(36 * scale);
-      const fontPx = Math.round(18 * scale);
-      const wrap = box + 12;
+      const box = Math.round(38 * scale);
+      const fontPx = Math.round(19 * scale);
+      const wrap = box + 36;
+      const wakeOp = speedKmh > 5 ? Math.min(0.65, speedKmh / 140) : 0;
+      const wakeH = Math.round(22 * scale);
       return L.divIcon({
         className: "",
         iconSize: [wrap, wrap],
         iconAnchor: [wrap / 2, wrap / 2],
-        html: `<div style="width:${box}px;height:${box}px;border-radius:999px;background:#061420;border:2px solid #efd08c;display:grid;place-items:center;font-size:${fontPx}px;transform:rotate(${heading}deg);transition:width .12s,height .12s,font-size .12s;">${activeShip().emoji}</div>`
+        html: `
+          <div style="width:${wrap}px;height:${wrap}px;display:grid;place-items:center;transform:rotate(${heading}deg);">
+            <div style="position:relative;display:grid;place-items:center;">
+              <div style="position:absolute;top:${Math.round(box * 0.72)}px;width:${Math.round(box * 0.42)}px;height:${wakeH}px;border-radius:0 0 999px 999px;background:linear-gradient(180deg,rgba(186,230,253,${wakeOp}),rgba(186,230,253,0));pointer-events:none;"></div>
+              <div style="width:${box}px;height:${box}px;border-radius:999px;background:#061420;border:2px solid #efd08c;display:grid;place-items:center;font-size:${fontPx}px;box-shadow:0 6px 16px rgba(0,0,0,.45);">${activeShip().emoji}</div>
+            </div>
+          </div>`
       });
     };
+
 
     function syncPortLabels() { // //Tampilkan label nama pelabuhan saat zoom >= 7
       if (!worldMap) return;
