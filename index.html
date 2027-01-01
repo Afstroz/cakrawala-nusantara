@@ -1,12 +1,12 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#04131f" />
-  <title>Cakrawala Nusantara</title>
+  <!-- //Metadata karakter & viewport agar pas di layar HP -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Cakrawala Nusantara — Simulasi Pelayaran Indonesia</title>
+  <!-- //Stylesheet utama Leaflet untuk peta -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-
   <style>
     /* === 1. VARIABEL WARNA & RESET === */
     :root { --gold:#efd08c; --line:#c89d4c; --panel:rgba(7,25,39,.92); --muted:#a9c1cf; }
@@ -42,7 +42,7 @@
     .err { color:#fca5a5; font-size:12px; margin-top:8px; min-height:16px; }
     .pixel { image-rendering:pixelated; border-radius:8px; border:1px solid var(--line); background:#05131e; }
 
-    /* === 4. HUD, JOYSTICK, REM & DOCK === */
+    /* === 4. HUD, JOYSTICK, KLAKSON, REM & DOCK === */
     .world-page { position:relative; width:100%; height:100%; }
     .hud { position:relative; z-index:5; display:flex; justify-content:space-between; align-items:flex-start; padding:10px; gap:8px; flex-wrap:wrap; pointer-events:none; }
     .hud .panel, .hud .pill, .hud .hud-stats { pointer-events:auto; }
@@ -53,12 +53,16 @@
     .zoom-box button { width:40px; height:40px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:#eef6fb; font-weight:700; cursor:pointer; }
     .joystick-wrap { position:fixed; left:16px; bottom:76px; z-index:6; width:96px; height:96px; border-radius:999px; background:rgba(7,25,39,.78); border:1px solid var(--line); display:grid; place-items:center; touch-action:none; }
     .joystick-knob { width:38px; height:38px; border-radius:999px; background:var(--gold); }
+    .horn-btn { position:fixed; right:16px; bottom:154px; z-index:6; width:58px; height:58px; border-radius:999px; border:2px solid #fde68a; background:#92400e; color:#fff; font-weight:800; font-size:20px; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,.4); }
+    .horn-btn:active { transform:scale(.94); }
     .brake-btn { position:fixed; right:16px; bottom:86px; z-index:6; width:58px; height:58px; border-radius:999px; border:2px solid #fca5a5; background:#7f1d1d; color:#fff; font-weight:800; cursor:pointer; }
     .speed-pill { position:fixed; left:50%; transform:translateX(-50%); bottom:76px; z-index:6; background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:12px; font-weight:700; white-space:nowrap; }
     .dock-wrap { position:fixed; left:0; right:0; bottom:10px; z-index:6; display:flex; justify-content:center; padding:0 10px; }
     .dock { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; width:min(520px,100%); background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; }
     .dock button { padding:8px 4px; border-radius:9px; border:1px solid rgba(239,208,140,.3); background:#102a3f; color:#eef6fb; font-size:12px; font-weight:700; cursor:pointer; }
     .cn-toast { position:fixed; left:50%; top:76px; transform:translateX(-50%); z-index:40; background:rgba(127,29,29,.95); border:1px solid #fca5a5; color:#fff; padding:8px 14px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; pointer-events:none; }
+    .cp-dist-label { background:rgba(7,25,39,.92); border:1.5px solid #facc15; color:#fde047; font-size:11px; font-weight:800; padding:2px 7px; border-radius:999px; white-space:nowrap; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,.45); pointer-events:none; }
+    .cp-dist-label.ready { background:#14532d; border-color:#4ade80; color:#bbf7d0; }
 
     /* === 5. MODAL, TOKO, PROFIL & RIWAYAT === */
     .backdrop { position:fixed; inset:0; z-index:30; background:rgba(0,0,0,.68); display:grid; place-items:center; padding:14px; }
@@ -84,145 +88,116 @@
 </head>
 <body>
   <div id="cn-root">
-    <div class="cn-toast hidden" id="land-toast">⛔ Tidak bisa lewat: batas daratan!</div>
-
+    <!-- //Halaman depan (landing) + peta latar belakang Indonesia -->
     <section class="carta-hero" id="landing">
       <div id="bg-map"></div>
       <div class="carta-top">
         <div class="panel carta-brand">
-          <div style="font-size:22px;">⚓</div>
+          <div class="brand-meta">PORTAL PELAYARAN NUSANTARA</div>
           <h1 class="brand-title">CAKRAWALA NUSANTARA</h1>
-          <div class="brand-meta">Carta Bahari</div>
+          <div class="brand-meta">Simulasi maritim • Peta nyata • Kargo &amp; armada</div>
         </div>
-        <div class="panel carta-clock">
-          <div id="carta-time">00.00 WITA</div>
-          <div>28°C · Laut Tenang</div>
-        </div>
+        <div class="panel carta-clock"><div id="carta-time">--.-- WITA</div><div class="brand-meta">Waktu Pelabuhan</div></div>
       </div>
       <div class="carta-bottom">
         <div class="panel carta-login-panel">
-          <div class="hidden" id="saved-session-box" style="margin-bottom:8px;">
-            <div class="auth-sub" style="margin:0 0 6px;">Akun: <b id="saved-nick">-</b> · <span id="saved-city">-</span></div>
-            <button class="btn btn-gold" id="btn-continue-acc" style="margin-bottom:6px;" type="button">▶ MAIN (Masuk Langsung)</button>
-            <button class="btn" id="btn-switch-acc" type="button">🚪 Keluar akun</button>
+          <div class="hidden" id="saved-session-box">
+            <div class="brand-meta">Sesi tersimpan</div>
+            <div id="saved-nick" style="font-weight:800;color:var(--gold);margin:2px 0;"></div>
+            <div class="brand-meta" id="saved-city" style="margin-bottom:8px;"></div>
+            <div class="row"><button class="btn btn-gold" id="btn-continue-acc" type="button">Lanjutkan</button><button class="btn" id="btn-switch-acc" type="button">Ganti</button></div>
           </div>
-          <div class="row" id="auth-entry-btns" style="margin-bottom:8px;">
-            <button class="btn active" id="btn-open-login" type="button">Masuk Nakhoda</button>
-            <button class="btn" id="btn-open-reg" type="button">Terbitkan Paspor</button>
+          <div id="auth-entry-btns">
+            <div class="row" style="margin-bottom:8px;"><button class="btn btn-gold" id="btn-open-login" type="button">Masuk Nakhoda</button><button class="btn" id="btn-open-reg" type="button">Terbitkan Paspor</button></div>
           </div>
-          <button class="btn btn-gold" id="btn-guest" type="button">⚓ Intip Peta (Mode Tamu)</button>
+          <button class="btn" id="btn-guest" type="button">Masuk Tamu (Jelajah Peta)</button>
         </div>
       </div>
-      <div class="carta-strip">RUTE AKTIF: Makassar → Parepare → Balikpapan · Sabang–Jayapura</div>
+      <div class="carta-strip">Keping Laut (KPL) adalah mata uang fiktif dalam game • Tanpa transaksi uang sungguhan</div>
     </section>
 
+    <!-- //Lapisan form masuk & daftar paspor nakhoda -->
     <section class="backdrop hidden" id="auth-layer">
       <div class="modal">
-        <div class="split" style="margin-bottom:10px;">
-          <button class="btn active" id="tab-login" type="button">Masuk</button>
-          <button class="btn" id="tab-reg" type="button">Paspor Baru</button>
-        </div>
+        <div class="modal-head"><b>PASPOR NAKHODA</b><button class="modal-close" id="auth-back" type="button">&times;</button></div>
+        <div class="shop-tabs"><button class="shop-tab active" id="tab-login" type="button">Masuk</button><button class="shop-tab" id="tab-reg" type="button">Paspor Baru</button></div>
         <form id="login-form">
-          <label class="field">Email Pelaut<input id="l-email" required type="email" /></label>
-          <label class="field">Kode Sandi<input id="l-pass" required type="password" /></label>
-          <button class="btn btn-gold" style="margin-top:12px;" type="submit">⚓ Masuk &amp; Berlayar</button>
+          <label class="field">Email<input id="l-email" required type="email" /></label>
+          <label class="field">Sandi<input id="l-pass" required type="password" /></label>
+          <button class="btn btn-gold" style="margin-top:12px;" type="submit">Masuk ke Pelabuhan</button>
         </form>
         <form class="hidden" id="reg-form">
+          <div class="split"><label class="field">Email<input id="r-email" required type="email" /></label><label class="field">Sandi<input id="r-pass" required type="password" /></label></div>
+          <div class="split"><label class="field">Nama Panggilan<input id="r-nick" required type="text" /></label><label class="field">Provinsi<select id="r-prov"></select></label></div>
+          <label class="field">Kota Pelabuhan<select id="r-city"></select></label>
           <div class="studio">
             <canvas class="pixel" height="84" id="avatar-canvas" width="84"></canvas>
-            <div style="flex:1;">
-              <div class="split" style="margin-bottom:6px;">
-                <button class="btn active" id="gen-male" type="button">♂ Pria</button>
-                <button class="btn" id="gen-female" type="button">♀ Wanita</button>
-              </div>
-              <div class="cust-grid">
-                <button class="btn" data-cyc="skin" type="button">Kulit</button>
-                <button class="btn" data-cyc="hair" type="button">Rambut</button>
-                <button class="btn" data-cyc="shirt" type="button">Busana</button>
-                <button class="btn" data-cyc="adat" type="button">Corak</button>
-                <button class="btn full" id="btn-rand" type="button">🎲 Acak</button>
-              </div>
+            <div class="cust-grid" style="flex:1;">
+              <button class="btn" id="gen-male" type="button">Pria</button><button class="btn" id="gen-female" type="button">Wanita</button>
+              <button class="btn" data-cyc="skin" type="button">Kulit</button><button class="btn" data-cyc="hair" type="button">Rambut</button>
+              <button class="btn" data-cyc="shirt" type="button">Baju</button><button class="btn" data-cyc="adat" type="button">Adat</button>
+              <button class="btn full" id="btn-rand" type="button">Acak</button>
             </div>
           </div>
-          <label class="field">Email<input id="r-email" required type="email" /></label>
-          <label class="field">Sandi (min. 6)<input id="r-pass" required type="password" /></label>
-          <label class="field">Nama Panggilan<input id="r-nick" required type="text" /></label>
-          <div class="split">
-            <label class="field">Provinsi<select id="r-prov"></select></label>
-            <label class="field">Pelabuhan<select id="r-city"></select></label>
-          </div>
-          <button class="btn btn-gold" style="margin-top:12px;" type="submit">⚓ Terbitkan Paspor</button>
+          <button class="btn btn-gold" type="submit">Terbitkan Paspor</button>
         </form>
         <div class="err" id="auth-err"></div>
-        <button class="btn" id="auth-back" style="margin-top:8px;" type="button">← Kembali</button>
       </div>
     </section>
 
+    <!-- //Halaman utama simulasi pelayaran (HUD, peta, kontrol & dock) -->
     <section class="world-page hidden" id="world">
       <div id="map"></div>
       <div class="hud">
-        <div class="panel hud-card">
-          <canvas class="pixel" height="36" id="hud-avatar" width="36"></canvas>
-          <div>
-            <strong id="hud-name">Tamu</strong>
-            <div id="hud-region" style="font-size:11px;color:#a9c1cf;">Sulawesi Selatan · Makassar</div>
-          </div>
-        </div>
-        <div class="hud-stats hidden" id="hud-stats">
-          <div class="pill" id="hud-kpg">0 KPL</div>
-          <div class="pill" id="hud-pearl">🦪 0</div>
-        </div>
-        <div class="pill" id="hud-guest">Mode Tamu</div>
+        <div class="panel hud-card"><canvas class="pixel" height="40" id="hud-avatar" width="40"></canvas><div><div id="hud-name" style="font-weight:800;font-size:13px;"></div><div class="brand-meta" id="hud-region"></div></div></div>
+        <div class="hud-stats" id="hud-stats"><div class="pill" id="hud-kpg">0 KPL</div><div class="pill" id="hud-pearl">🦪 0</div></div>
+        <div class="hud-stats hidden" id="hud-guest"><div class="pill">Mode Tamu</div></div>
       </div>
-
-      <div class="zoom-box">
-        <button id="z-in" type="button">+</button>
-        <button id="z-out" type="button">−</button>
-        <button id="z-id" type="button">ID</button>
-      </div>
-
+      <!-- //Toast notifikasi daratan, klakson & checkpoint -->
+      <div class="cn-toast hidden" id="land-toast">⛔ Tidak bisa lewat: batas daratan!</div>
+      <!-- //Kontrol zoom peta -->
+      <div class="zoom-box"><button id="z-in" type="button">+</button><button id="z-out" type="button">-</button><button id="z-id" type="button">ID</button></div>
+      <!-- //Joystick arah kapal -->
       <div class="joystick-wrap" id="joystick"><div class="joystick-knob" id="joystick-knob"></div></div>
+      <!-- //Tombol klakson di atas REM untuk ambil/drop otomatis -->
+      <button class="horn-btn" id="horn-btn" title="Klakson / Checkpoint" type="button">📣</button>
+      <!-- //Tombol rem kapal -->
       <button class="brake-btn" id="brake-btn" type="button">REM</button>
+      <!-- //Indikator kecepatan kapal -->
       <div class="speed-pill" id="speed-pill">🚣 0 km/j</div>
-
-      <div class="dock-wrap">
-        <div class="dock">
-          <button id="d-pass" type="button">Paspor</button>
-          <button id="d-shop" type="button">Beli</button>
-          <button id="d-biz" type="button">Bisnis</button>
-          <button id="d-work" type="button">Kerja</button>
-          <button id="d-menu" type="button">Menu</button>
-        </div>
-      </div>
+      <!-- //Menu bawah (dock) -->
+      <div class="dock-wrap"><nav class="dock"><button id="d-pass" type="button">Paspor</button><button id="d-shop" type="button">Beli</button><button id="d-biz" type="button">Bisnis</button><button id="d-work" type="button">Kerja</button><button id="d-menu" type="button">Menu</button></nav></div>
     </section>
 
+    <!-- //Modal serbaguna (Profil, Toko, Kerja, Pelabuhan & Menu) -->
     <div class="backdrop hidden" id="backdrop">
-      <div class="modal">
-        <div class="modal-head">
-          <strong id="m-title">INFO</strong>
-          <button class="modal-close" id="m-close" type="button">×</button>
-        </div>
-        <div id="m-body"></div>
-      </div>
+      <div class="modal"><div class="modal-head"><b id="m-title">MODAL</b><button class="modal-close" id="m-close" type="button">&times;</button></div><div id="m-body"></div></div>
     </div>
   </div>
 
+  <!-- //Library Leaflet (peta) & TopoJSON (batas daratan dunia) -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>
   <script>
-    const CURRENCY_CODE = "KPL";
-    const CURRENCY_NAME = "Keping Laut";
-    const formatKpl = (n) => `${Number(n || 0).toLocaleString("id-ID")} ${CURRENCY_CODE}`;
+    // =====================================================
+    // 1. MATA UANG, KUNCI PENYIMPANAN & BATAS PETA
+    // =====================================================
+    const CURRENCY_CODE = "KPL"; // //Kode mata uang fiktif dalam game
+    const CURRENCY_NAME = "Keping Laut"; // //Nama lengkap mata uang
+    const formatKpl = (n) => `${Number(n || 0).toLocaleString("id-ID")} ${CURRENCY_CODE}`; // //Format angka + KPL
 
-    const SES_KEY = "cn_session_v1";
-    const DB_KEY = "cn_db_v1";
-    const CUSTOM_PORTS_KEY = "cn_custom_ports_v1";
-    const memDB = { active: null, accounts: {} };
-    const ID_BOUNDS = [[-11.5, 94.5], [6.5, 141.5]];
+    const SES_KEY = "cn_session_v1"; // //Key localStorage sesi aktif
+    const DB_KEY = "cn_db_v1"; // //Key localStorage database akun
+    const CUSTOM_PORTS_KEY = "cn_custom_ports_v1"; // //Key localStorage pelabuhan buatan pemain
+    const memDB = { active: null, accounts: {} }; // //Cadangan memori jika localStorage diblokir
+    const ID_BOUNDS = [[-11.5, 94.5], [6.5, 141.5]]; // //Batas koordinat wilayah Indonesia
 
-    const SKINS = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524"];
-    const HAIRS = ["#1c1917", "#451a03", "#78350f", "#d97706"];
-    const SHIRTS = ["#0ea5e9", "#eab308", "#dc2626", "#16a34a"];
+    // =====================================================
+    // 2. DATA AVATAR, PROVINSI, PELABUHAN & ZONA DARAT
+    // =====================================================
+    const SKINS = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524"]; // //Palet warna kulit avatar
+    const HAIRS = ["#1c1917", "#451a03", "#78350f", "#d97706"]; // //Palet warna rambut avatar
+    const SHIRTS = ["#0ea5e9", "#eab308", "#dc2626", "#16a34a"]; // //Palet warna baju avatar
     const PROV_MAP = {
       "Sulawesi Selatan": ["Makassar", "Parepare"],
       "Kalimantan Timur": ["Balikpapan", "Samarinda"],
@@ -230,6 +205,7 @@
       "Papua": ["Jayapura"]
     };
 
+    // //Daftar pelabuhan bawaan (Makassar di garis pantai barat)
     const PORTS = [
       { name: "Makassar",   region: "Sulawesi Selatan", lat: -5.125,  lon: 119.398, info: "Pelabuhan Soekarno-Hatta & jalur barat." },
       { name: "Parepare",   region: "Sulawesi Selatan", lat: -4.0135, lon: 119.6255, info: "Jalur pelayaran Selat Makassar." },
@@ -238,41 +214,49 @@
       { name: "Jayapura",   region: "Papua",            lat: -2.5337, lon: 140.7181, info: "Ujung timur Nusantara." }
     ];
 
+    // //Fallback zona daratan manual jika peta dunia belum termuat
     const LAND_ZONES = [
       [[-5.10, 119.445], [-5.10, 119.62], [-5.26, 119.62], [-5.26, 119.445]],
       [[-3.6, 119.7], [-3.6, 121.2], [-5.6, 121.2], [-5.6, 119.7]]
     ];
 
-    function readCustomPorts() {
+    function readCustomPorts() { // //Baca pelabuhan kustom dari localStorage
       try {
         const arr = JSON.parse(localStorage.getItem(CUSTOM_PORTS_KEY) || "[]");
         return Array.isArray(arr) ? arr.map(p => ({ ...p, custom: true })) : [];
       } catch { return []; }
     }
-    function writeCustomPorts(list) {
+    function writeCustomPorts(list) { // //Simpan daftar pelabuhan kustom
       try { localStorage.setItem(CUSTOM_PORTS_KEY, JSON.stringify(list)); } catch {}
     }
-    function saveCustomPort(port) {
+    function saveCustomPort(port) { // //Tambah 1 pelabuhan kustom baru
       const list = readCustomPorts();
       list.push({ ...port, custom: true });
       writeCustomPorts(list);
     }
-    function removeCustomPort(name) {
+    function removeCustomPort(name) { // //Hapus pelabuhan kustom berdasarkan nama
       writeCustomPorts(readCustomPorts().filter(p => p.name !== name));
     }
-    const getAllPorts = () => [...PORTS, ...readCustomPorts()];
+    const getAllPorts = () => [...PORTS, ...readCustomPorts()]; // //Gabungkan pelabuhan bawaan & kustom
 
+    // =====================================================
+    // 3. DATA ARMADA KAPAL & KONTRAK KERJA KARGO
+    // =====================================================
     const SHIPS = [
       { id: "dayung", name: "Perahu Dayung", emoji: "🚣", maxKmh: 28, mult: 1,   kpg: 0,     pearl: 0 },
       { id: "pinisi", name: "Phinisi Niaga", emoji: "⛵", maxKmh: 52, mult: 1.6, kpg: 12000, pearl: 0 },
       { id: "kargo",  name: "Kapal Kargo",   emoji: "🚢", maxKmh: 75, mult: 2.5, kpg: 0,     pearl: 120 }
     ];
     const CARGO_JOBS = [
-      { id: "j1", title: "Rempah & Kopi", from: "Makassar", to: "Balikpapan", pay: 4500, limitSec: 240 },
-      { id: "j2", title: "Semen & Besi",  from: "Surabaya", to: "Makassar",   pay: 6200, limitSec: 300 }
+      { id: "j1", title: "Rempah & Kopi",    from: "Makassar", to: "Balikpapan", pay: 4500, limitSec: 240 },
+      { id: "j2", title: "Semen & Besi",     from: "Surabaya", to: "Makassar",   pay: 6200, limitSec: 300 },
+      { id: "j3", title: "Kargo Antarpulau", from: "Makassar", to: "Surabaya",   pay: 7500, limitSec: 360 }
     ];
 
-    function cnHash(s) {
+    // =====================================================
+    // 4. DATABASE AKUN, HASH & DETEKSI DARATAN DUNIA
+    // =====================================================
+    function cnHash(s) { // //Hash FNV-1a sederhana untuk sandi & NIK
       let h = 2166136261;
       for (let i = 0; i < String(s).length; i++) {
         h ^= s.charCodeAt(i);
@@ -280,31 +264,32 @@
       }
       return (h >>> 0).toString(16);
     }
-    function readDB() {
+    function readDB() { // //Ambil database akun lokal
       try {
         const r = localStorage.getItem(DB_KEY);
         const p = r ? JSON.parse(r) : { accounts: {} };
         return { accounts: { ...memDB.accounts, ...(p.accounts || {}) } };
       } catch { return { accounts: memDB.accounts || {} }; }
     }
-    function saveAccount(a) {
+    function saveAccount(a) { // //Simpan perubahan akun & sesi aktif
       if (!a?.email) return;
       memDB.accounts[a.email] = a; memDB.active = a.email;
       const db = readDB(); db.accounts[a.email] = a;
       try { localStorage.setItem(DB_KEY, JSON.stringify(db)); localStorage.setItem(SES_KEY, a.email); } catch {}
     }
-    const calcLevel = (a) => 1 + Math.floor((a?.missions || 0) / 2);
-    function pushHistory(a, type, label, delta) {
+    const calcLevel = (a) => 1 + Math.floor((a?.missions || 0) / 2); // //Hitung level dari jumlah misi
+    function pushHistory(a, type, label, delta) { // //Catat riwayat transaksi (maks. 40 item)
       if (!a) return;
       if (!Array.isArray(a.history)) a.history = [];
       a.history.unshift({ type, label, delta });
       if (a.history.length > 40) a.history.length = 40;
     }
 
-        let LAND_POLYS = [];
-    let landMaskStatus = "loading";
+    // //Muat & olah peta daratan dunia (TopoJSON world-atlas)
+    let LAND_POLYS = [];
+    let landMaskStatus = "loading"; // //Status muat mask daratan: "loading" | "ready" | "fallback"
 
-    function buildLandPolys(geojson) {
+    function buildLandPolys(geojson) { // //Konversi GeoJSON daratan + bounding box untuk cek cepat
       const out = [];
       const feats = geojson?.features || (geojson?.type === "Feature" ? [geojson] : []);
       for (const f of feats) {
@@ -326,7 +311,7 @@
       return out;
     }
 
-    async function loadWorldLandMask(attempt = 1) {
+    async function loadWorldLandMask(attempt = 1) { // //Unduh mask daratan dengan fallback CDN & retry
       if (typeof topojson === "undefined") { landMaskStatus = "fallback"; return; }
       const urls = [
         "https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json",
@@ -345,7 +330,7 @@
       if (attempt < 3) setTimeout(() => loadWorldLandMask(attempt + 1), 3000);
     }
 
-    function pointInRing(lat, lon, ring) {
+    function pointInRing(lat, lon, ring) { // //Algoritma ray-casting cek titik di dalam poligon
       let ins = false;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
@@ -354,9 +339,10 @@
       return ins;
     }
 
+    // //Toleransi kecil di sekitar pelabuhan agar kapal tetap bisa merapat
     const isNearPort = (lat, lon) => getAllPorts().some(p => Math.hypot(lat - p.lat, lon - p.lon) <= 0.012);
 
-    function isLandBlocked(lat, lon) {
+    function isLandBlocked(lat, lon) { // //Cek apakah koordinat berada di daratan terlarang
       if (lat < -85 || lat > 85 || lon < -180 || lon > 180) return true;
       if (isNearPort(lat, lon)) return false;
       if (!LAND_POLYS.length) {
@@ -372,11 +358,11 @@
       return false;
     }
 
-
+    // //Toast notifikasi melayang (daratan, klakson, checkpoint)
     let toastTimer = null, lastToastAt = 0;
     function showLandToast(msg = "⛔ Tidak bisa lewat: batas daratan!") {
       const now = Date.now();
-      if (now - lastToastAt < 1400) return;
+      if (now - lastToastAt < 1200) return;
       lastToastAt = now;
       const el = document.getElementById("land-toast");
       if (!el) return;
@@ -385,13 +371,16 @@
       toastTimer = setTimeout(() => el.classList.add("hidden"), 1800);
     }
 
-    const JOY_MAX_R = 40;
+    // =====================================================
+    // 5. STATE GLOBAL, MODAL & RENDER AVATAR PIXEL
+    // =====================================================
+    const JOY_MAX_R = 40; // //Radius maksimal tuas joystick (px)
     let acc = null, isGuest = false, bgMap = null, worldMap = null, marker = null, portMarkers = [];
     let heading = 0, joyPower = 0, joyActive = false, braking = false, speedKmh = 0;
     let shopTab = "laut", profTab = "ktp", jobRouteLine = null, workTick = null, lastRouteDraw = 0;
     const draft = { gender: "male", skin: 1, hair: 0, shirt: 0, adat: 1 };
 
-    function drawAvatar(c, a) {
+    function drawAvatar(c, a) { // //Gambar avatar pixel ke elemen canvas
       if (!c) return;
       const ctx = c.getContext("2d"), s = c.width / 12;
       ctx.clearRect(0, 0, c.width, c.height);
@@ -407,21 +396,24 @@
       if (a?.gender === "female") ctx.fillRect(2.5 * s, 3 * s, 1.2 * s, 4.5 * s);
     }
 
-    function openModal(t, h) {
+    function openModal(t, h) { // //Buka modal dengan judul & isi HTML
       document.getElementById("m-title").textContent = t;
       document.getElementById("m-body").innerHTML = h;
       document.getElementById("backdrop").classList.remove("hidden");
     }
     document.getElementById("m-close").onclick = () => document.getElementById("backdrop").classList.add("hidden");
 
-    function syncCartaClock() {
+    // =====================================================
+    // 6. JAM WITA, LANDING, AUTH & HUD
+    // =====================================================
+    function syncCartaClock() { // //Sinkronkan jam pelabuhan WITA di landing
       const el = document.getElementById("carta-time");
       if (el) el.textContent = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hour12: false }).replace(":", ".") + " WITA";
     }
-    function getSavedAccount() {
+    function getSavedAccount() { // //Ambil akun yang tersimpan di sesi
       try { const e = localStorage.getItem(SES_KEY) || memDB.active; return e ? (readDB().accounts[e] || null) : null; } catch { return null; }
     }
-    function syncLandingSessionUI() {
+    function syncLandingSessionUI() { // //Tampilkan tombol Lanjutkan atau Masuk/Daftar
       const s = getSavedAccount(), box = document.getElementById("saved-session-box"), entry = document.getElementById("auth-entry-btns");
       if (s) {
         acc = s; isGuest = false;
@@ -430,7 +422,7 @@
         box.classList.remove("hidden"); entry.classList.add("hidden");
       } else { box.classList.add("hidden"); entry.classList.remove("hidden"); }
     }
-    function showLanding() {
+    function showLanding() { // //Kembali ke halaman depan & hentikan laju kapal
       speedKmh = 0; joyPower = 0;
       document.getElementById("landing").classList.remove("hidden");
       document.getElementById("auth-layer").classList.add("hidden");
@@ -442,7 +434,7 @@
       }
       if (bgMap) { bgMap.fitBounds(ID_BOUNDS, { padding: [16, 16] }); setTimeout(() => { try { bgMap.invalidateSize(); } catch {} }, 80); }
     }
-    function openAuth(mode) {
+    function openAuth(mode) { // //Buka form login atau pendaftaran paspor
       document.getElementById("auth-err").textContent = "";
       document.getElementById("auth-layer").classList.remove("hidden");
       const l = mode === "login";
@@ -452,7 +444,7 @@
       document.getElementById("reg-form").classList.toggle("hidden", l);
       if (!l) drawAvatar(document.getElementById("avatar-canvas"), draft);
     }
-    function syncHud() {
+    function syncHud() { // //Perbarui nama, kota, KPL, mutiara & avatar HUD
       const r = Boolean(acc && !isGuest);
       document.getElementById("hud-name").textContent = r ? acc.nick : "Tamu";
       document.getElementById("hud-region").textContent = `${acc?.prov || "Sulawesi Selatan"} · ${acc?.city || "Makassar"}`;
@@ -462,17 +454,20 @@
       drawAvatar(document.getElementById("hud-avatar"), r ? acc : { gender: "male", skin: 0, hair: 0, shirt: 0, adat: 0 });
     }
 
-    const activeShip = () => SHIPS.find(s => s.id === (acc?.activeShip || "dayung")) || SHIPS[0];
-    const shipIcon = () => L.divIcon({
+    // =====================================================
+    // 7. PETA DUNIA, MARKER PELABUHAN & RUTE KERJA
+    // =====================================================
+    const activeShip = () => SHIPS.find(s => s.id === (acc?.activeShip || "dayung")) || SHIPS[0]; // //Kapal aktif pemain
+    const shipIcon = () => L.divIcon({ // //Ikon marker kapal yang berotasi sesuai heading
       className: "", iconSize: [44, 44], iconAnchor: [22, 22],
       html: `<div style="width:36px;height:36px;border-radius:999px;background:#061420;border:2px solid #efd08c;display:grid;place-items:center;font-size:18px;transform:rotate(${heading}deg)">${activeShip().emoji}</div>`
     });
-    function syncPortLabels() {
+    function syncPortLabels() { // //Tampilkan label nama pelabuhan saat zoom >= 7
       if (!worldMap) return;
       const show = worldMap.getZoom() >= 7;
       portMarkers.forEach(m => show ? m.openTooltip() : m.closeTooltip());
     }
-    function rebuildPortMarkers() {
+    function rebuildPortMarkers() { // //Buat ulang marker pelabuhan bawaan & kustom
       if (!worldMap) return;
       portMarkers.forEach(m => { try { worldMap.removeLayer(m); } catch {} });
       portMarkers = getAllPorts().map(p => {
@@ -496,12 +491,13 @@
           });
       });
     }
-    function clearJobVisual() {
+    function clearJobVisual() { // //Bersihkan timer, garis rute & zona checkpoint misi
       if (workTick) { clearInterval(workTick); workTick = null; }
       try { if (jobRouteLine && worldMap && worldMap.hasLayer(jobRouteLine)) worldMap.removeLayer(jobRouteLine); } catch {}
       jobRouteLine = null;
+      clearJobCheckpointVisual();
     }
-    function drawJobRoute(job, force = false) {
+    function drawJobRoute(job, force = false) { // //Gambar garis putus-putus ke pelabuhan tujuan/jemput
       if (!worldMap || !marker || !job || !worldMap._loaded || !worldMap._panes?.overlayPane) return;
       const now = Date.now();
       if (!force && now - lastRouteDraw < 400) return;
@@ -513,8 +509,10 @@
         if (jobRouteLine && worldMap.hasLayer(jobRouteLine) && jobRouteLine._path) { jobRouteLine.setLatLngs(ll); jobRouteLine.setStyle({ color: col, weight: 3, dashArray: "7 7" }); }
         else { jobRouteLine = L.polyline(ll, { color: col, weight: 3, dashArray: "7 7" }).addTo(worldMap); }
       } catch { jobRouteLine = null; }
+      syncJobCheckpointZone();
     }
-    function enterWorld(g) {
+
+    function enterWorld(g) { // //Masuk ke peta simulasi pelayaran
       isGuest = Boolean(g); speedKmh = 0; joyPower = 0;
       document.getElementById("landing").classList.add("hidden");
       document.getElementById("auth-layer").classList.add("hidden");
@@ -527,17 +525,147 @@
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { minZoom: 2, maxZoom: 18 }).addTo(worldMap);
         LAND_ZONES.forEach(poly => L.polygon(poly, { color: "transparent", fillOpacity: 0, interactive: false }).addTo(worldMap));
         rebuildPortMarkers();
-        worldMap.on("zoomend", syncPortLabels);
+        worldMap.on("zoomend", () => { syncPortLabels(); if (acc?.activeJob) syncJobCheckpointZone(); });
         marker = L.marker([sp.lat, sp.lon], { icon: shipIcon(), zIndexOffset: 600 }).addTo(worldMap);
       } else if (marker) { rebuildPortMarkers(); marker.setLatLng([sp.lat, sp.lon]).setIcon(shipIcon()); }
       if (worldMap) {
         worldMap.setView([sp.lat, sp.lon], 6); syncPortLabels();
-        setTimeout(() => { try { worldMap.invalidateSize(); } catch {} if (acc?.activeJob) drawJobRoute(acc.activeJob, true); }, 120);
+        setTimeout(() => { try { worldMap.invalidateSize(); } catch {} if (acc?.activeJob) { drawJobRoute(acc.activeJob, true); syncJobCheckpointZone(); } }, 120);
       }
     }
 
+    // =====================================================
+    // 8. KLAKSON, LINGKARAN KUNING & LABEL JARAK CHECKPOINT
+    // =====================================================
+    let jobZoneCircle = null; // //Layer lingkaran kuning/hijau di sekitar pelabuhan aktif
+    let jobDistMarker = null; // //Layer label jarak meter/km di atas titik jemput/drop
+
+    // //Radius tetap berbasis meter (disamakan dengan skala zoom in)
+    const CHECKPOINT_RADIUS_M = 80;
+
+    function formatDist(m) { // //Format jarak meter menjadi m atau km
+      if (m < 1000) return `${Math.round(m)} m`;
+      return `${(m / 1000).toFixed(2)} km`;
+    }
+
+    function playShipHorn() { // //Sintesis suara klakson kapal via Web Audio API
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(165, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(135, ctx.currentTime + 0.45);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.52);
+      } catch {}
+    }
+
+    function clearJobCheckpointVisual() { // //Hapus lingkaran & label jarak checkpoint
+      try {
+        if (jobZoneCircle && worldMap && worldMap.hasLayer(jobZoneCircle)) worldMap.removeLayer(jobZoneCircle);
+        if (jobDistMarker && worldMap && worldMap.hasLayer(jobDistMarker)) worldMap.removeLayer(jobDistMarker);
+      } catch {}
+      jobZoneCircle = null;
+      jobDistMarker = null;
+    }
+
+    // //Gambar lingkaran kuning & angka meter di atas titik jemput/drop
+    function syncJobCheckpointZone() {
+      const job = acc?.activeJob;
+      if (!worldMap || !job) { clearJobCheckpointVisual(); return; }
+      const isPickup = job.stage === "pickup";
+      const targetName = isPickup ? job.from : job.to;
+      const port = getAllPorts().find(p => p.name === targetName);
+      if (!port) { clearJobCheckpointVisual(); return; }
+
+      const pos = marker ? marker.getLatLng() : null;
+      const distM = pos ? worldMap.distance([pos.lat, pos.lng], [port.lat, port.lon]) : 999999;
+      const isReady = distM <= CHECKPOINT_RADIUS_M;
+
+      if (!jobZoneCircle) {
+        jobZoneCircle = L.circle([port.lat, port.lon], {
+          radius: CHECKPOINT_RADIUS_M,
+          color: isReady ? "#4ade80" : "#facc15",
+          weight: 3, dashArray: "6 6",
+          fillColor: isReady ? "#4ade80" : "#fde047",
+          fillOpacity: 0.25, interactive: false
+        }).addTo(worldMap);
+      } else {
+        jobZoneCircle.setLatLng([port.lat, port.lon]);
+        jobZoneCircle.setRadius(CHECKPOINT_RADIUS_M);
+        jobZoneCircle.setStyle({ color: isReady ? "#4ade80" : "#facc15", fillColor: isReady ? "#4ade80" : "#fde047" });
+      }
+
+      const labelText = isReady
+        ? `📣 ${isPickup ? "Jemput" : "Drop"} (${formatDist(distM)})`
+        : `${isPickup ? "Jemput" : "Drop"} · ${formatDist(distM)}`;
+
+      const icon = L.divIcon({
+        className: "", iconSize: [120, 24], iconAnchor: [60, 34],
+        html: `<div class="cp-dist-label ${isReady ? "ready" : ""}">${labelText}</div>`
+      });
+
+      if (!jobDistMarker) {
+        jobDistMarker = L.marker([port.lat, port.lon], { icon, interactive: false, zIndexOffset: 700 }).addTo(worldMap);
+      } else {
+        jobDistMarker.setLatLng([port.lat, port.lon]);
+        jobDistMarker.setIcon(icon);
+      }
+    }
+
+    // //Aksi klakson: otomatis ambil paket / drop barang saat masuk radius
+    function triggerHornAction() {
+      playShipHorn();
+      const job = acc?.activeJob;
+      if (!job || !marker || !worldMap) { showLandToast("📣 Klakson! Tidak ada misi aktif."); return; }
+
+      const isPickup = job.stage === "pickup";
+      const portName = isPickup ? job.from : job.to;
+      const port = getAllPorts().find(p => p.name === portName);
+      if (!port) return;
+
+      const pos = marker.getLatLng();
+      const distM = worldMap.distance([pos.lat, pos.lng], [port.lat, port.lon]);
+
+      if (distM > CHECKPOINT_RADIUS_M) {
+        showLandToast(`📣 Terlalu jauh dari ${portName} (${formatDist(distM)})`);
+        return;
+      }
+
+      if (isPickup) {
+        job.stage = "deliver";
+        acc.activeJob = job;
+        saveAccount(acc);
+        syncJobCheckpointZone();
+        drawJobRoute(job, true);
+        showLandToast(`📦 Paket ${job.title} diambil! Rute ke ${job.to} aktif.`);
+      } else {
+        const finalPay = Math.round(job.pay * (activeShip().mult || 1));
+        clearJobVisual();
+        acc.kpg = (acc.kpg || 0) + finalPay;
+        acc.missions = (acc.missions || 0) + 1;
+        acc.city = job.to;
+        pushHistory(acc, "kpl", `Antar ${job.title}`, finalPay);
+        acc.activeJob = null;
+        saveAccount(acc);
+        syncHud();
+        showLandToast(`✅ Misi selesai! +${formatKpl(finalPay)}`);
+      }
+    }
+    document.getElementById("horn-btn")?.addEventListener("click", triggerHornAction);
+
+    // =====================================================
+    // 9. KONTROL JOYSTICK, REM & PERGERAKAN KAPAL
+    // =====================================================
     const joyEl = document.getElementById("joystick"), knobEl = document.getElementById("joystick-knob");
-    function updateJoystick(cx, cy) {
+    let lastSafePos = null; // //Koordinat laut aman terakhir untuk rollback daratan
+
+    function updateJoystick(cx, cy) { // //Hitung tenaga & arah haluan dari posisi sentuh joystick
       const r = joyEl.getBoundingClientRect(), dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
       const d = Math.hypot(dx, dy), cl = Math.min(JOY_MAX_R, d), a = Math.atan2(dy, dx);
       const kx = Math.cos(a) * cl, ky = Math.sin(a) * cl;
@@ -553,24 +681,41 @@
     document.getElementById("brake-btn").addEventListener("pointerdown", e => { e.preventDefault(); braking = true; });
     window.addEventListener("pointerup", () => { braking = false; });
 
+    // //Loop gerak kapal: kecepatan rata skala zoom in + cek haluan + rollback daratan
     setInterval(() => {
       if (!worldMap || !marker || document.getElementById("world").classList.contains("hidden")) return;
       const ship = activeShip(), cap = ship.maxKmh || 30, tgt = braking ? 0 : Math.round(joyPower * cap);
       speedKmh = braking ? Math.max(0, speedKmh - 10) : (speedKmh < tgt ? Math.min(tgt, speedKmh + 4) : Math.max(tgt, speedKmh - 3));
+      const pos = marker.getLatLng();
+      if (!lastSafePos && !isLandBlocked(pos.lat, pos.lng)) lastSafePos = { lat: pos.lat, lng: pos.lng };
+
       if (speedKmh > 0) {
         const ZOOM_IN_SCALE = 0.22;
-        const pos = marker.getLatLng(), rad = (heading * Math.PI) / 180, step = (speedKmh / 180) * 0.015 * ZOOM_IN_SCALE;
+        const rad = (heading * Math.PI) / 180, step = (speedKmh / 180) * 0.015 * ZOOM_IN_SCALE;
         const nLat = pos.lat + Math.cos(rad) * step, nLon = pos.lng + Math.sin(rad) * step;
-        if (isLandBlocked(nLat, nLon)) { speedKmh = 0; showLandToast("⛔ Tidak bisa lewat: batas daratan!"); }
-        else { marker.setLatLng([nLat, nLon]); worldMap.panTo([nLat, nLon], { animate: false }); if (acc?.activeJob) drawJobRoute(acc.activeJob); }
+        const probeLat = pos.lat + Math.cos(rad) * (step * 1.5), probeLon = pos.lng + Math.sin(rad) * (step * 1.5);
+
+        if (isLandBlocked(nLat, nLon) || isLandBlocked(probeLat, probeLon)) {
+          speedKmh = 0;
+          if (lastSafePos) { marker.setLatLng([lastSafePos.lat, lastSafePos.lng]); worldMap.panTo([lastSafePos.lat, lastSafePos.lng], { animate: false }); }
+          showLandToast("⛔ Tidak bisa lewat: batas daratan!");
+        } else {
+          lastSafePos = { lat: nLat, lng: nLon };
+          marker.setLatLng([nLat, nLon]);
+          worldMap.panTo([nLat, nLon], { animate: false });
+          if (acc?.activeJob) { drawJobRoute(acc.activeJob); syncJobCheckpointZone(); }
+        }
       }
       marker.setIcon(shipIcon());
       document.getElementById("speed-pill").textContent = `${ship.emoji} ${speedKmh} km/j`;
     }, 100);
 
+    // =====================================================
+    // 10. MENU TOKO, PROFIL, KERJA, BUAT PELABUHAN & DOCK
+    // =====================================================
     const formatLeft = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, "0")}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
-    function renderShop() {
+    function renderShop() { // //Render modal toko armada & penukaran voucher
       if (!acc || isGuest) return openModal("TOKO", "Masuk atau terbitkan paspor dulu.");
       if (!Array.isArray(acc.usedVouchers)) acc.usedVouchers = [];
       const head = `<div class="auth-sub">Saldo: <b>${formatKpl(acc.kpg)}</b> · <b>🦪 ${acc.pearl || 0}</b></div><div class="shop-tabs"><button class="shop-tab ${shopTab === "laut" ? "active" : ""}" data-tab="laut" type="button">Armada</button><button class="shop-tab ${shopTab === "boost" ? "active" : ""}" data-tab="boost" type="button">Voucher</button></div>`;
@@ -598,7 +743,7 @@
       });
     }
 
-    function renderProfile() {
+    function renderProfile() { // //Render modal KTP nakhoda & riwayat transaksi
       if (!acc || isGuest) return openModal("PROFIL", "Masuk dulu untuk melihat paspor.");
       const nik = `CN-${String(cnHash(acc.email)).slice(0, 8).toUpperCase()}`;
       const tabs = `<div class="prof-tabs"><button class="prof-tab ${profTab === "ktp" ? "active" : ""}" data-ptab="ktp" type="button">KTP</button><button class="prof-tab ${profTab === "hist" ? "active" : ""}" data-ptab="hist" type="button">Riwayat</button></div>`;
@@ -610,7 +755,7 @@
       document.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => { profTab = b.dataset.ptab; renderProfile(); });
     }
 
-    function renderWork() {
+    function renderWork() { // //Render daftar kontrak kargo atau status checkpoint aktif
       if (!acc || isGuest) return openModal("KERJA", "Masuk dulu untuk ambil kontrak.");
       if (acc.activeJob && acc.activeJob.deadlineAt && Date.now() >= acc.activeJob.deadlineAt) {
         clearJobVisual(); acc.activeJob = null; saveAccount(acc); return openModal("Waktu Habis", "Kontrak dibatalkan.");
@@ -627,10 +772,12 @@
       }
       const job = acc.activeJob, isPickup = job.stage === "pickup";
       const cpPort = getAllPorts().find(p => p.name === (isPickup ? job.from : job.to));
-      const pos = marker?.getLatLng(), near = (pos && cpPort) ? Math.hypot(pos.lat - cpPort.lat, pos.lng - cpPort.lon) <= 2.2 : false;
+      const pos = marker?.getLatLng();
+      const distM = (pos && cpPort && worldMap) ? worldMap.distance([pos.lat, pos.lng], [cpPort.lat, cpPort.lon]) : 999999;
+      const near = distM <= CHECKPOINT_RADIUS_M;
       const finalPay = Math.round(job.pay * (activeShip().mult || 1));
       const leftSec = Math.max(0, Math.ceil((job.deadlineAt - Date.now()) / 1000));
-      openModal("CHECKPOINT", `<div class="shop-card" style="text-align:left;"><b>${job.title}</b><div class="auth-sub">Tahap: <b>${isPickup ? "Ambil di " + job.from : "Antar ke " + job.to}</b></div><div class="auth-sub">Sisa: <b id="job-timer">${formatLeft(leftSec)}</b> · Upah: <b>${formatKpl(finalPay)}</b></div></div><button class="btn btn-gold" id="btn-step" style="margin-top:8px;" ${near ? "" : "disabled"} type="button">${isPickup ? "Ambil Barang" : "Selesaikan"}</button><button class="btn" id="btn-cancel-job" style="margin-top:6px;" type="button">Batalkan</button>`);
+      openModal("CHECKPOINT", `<div class="shop-card" style="text-align:left;"><b>${job.title}</b><div class="auth-sub">Tahap: <b>${isPickup ? "Ambil di " + job.from : "Antar ke " + job.to}</b> · Jarak: <b>${formatDist(distM)}</b></div><div class="auth-sub">Sisa: <b id="job-timer">${formatLeft(leftSec)}</b> · Upah: <b>${formatKpl(finalPay)}</b></div></div><button class="btn btn-gold" id="btn-step" style="margin-top:8px;" ${near ? "" : "disabled"} type="button">${isPickup ? "Ambil Barang" : "Selesaikan"}</button><button class="btn" id="btn-cancel-job" style="margin-top:6px;" type="button">Batalkan</button>`);
       if (workTick) clearInterval(workTick);
       workTick = setInterval(() => {
         if (!acc?.activeJob) return clearJobVisual();
@@ -647,7 +794,7 @@
       document.getElementById("btn-cancel-job")?.addEventListener("click", () => { clearJobVisual(); acc.activeJob = null; saveAccount(acc); renderWork(); });
     }
 
-    function openCreatePortModal() {
+    function openCreatePortModal() { // //Modal buat pelabuhan baru di koordinat kapal
       const pos = marker?.getLatLng();
       if (!pos) return showLandToast("⛔ Posisi kapal belum siap.");
       const lat = Number(pos.lat.toFixed(4)), lon = Number(pos.lng.toFixed(4));
@@ -667,7 +814,7 @@
       });
     }
 
-    function renderMenu() {
+    function renderMenu() { // //Render menu utama di dalam game
       const customCount = readCustomPorts().length;
       openModal("MENU", `
         <div style="display:flex;flex-direction:column;gap:8px;">
@@ -686,6 +833,7 @@
       };
     }
 
+    // //Event tombol landing, form login/daftar & studio avatar
     document.getElementById("btn-continue-acc").onclick = () => { const s = getSavedAccount(); if (s) { acc = s; isGuest = false; enterWorld(false); } };
     document.getElementById("btn-switch-acc").onclick = () => { acc = null; isGuest = false; try { localStorage.removeItem(SES_KEY); } catch {} syncLandingSessionUI(); openAuth("login"); };
     document.getElementById("btn-guest").onclick = () => enterWorld(true);
@@ -705,13 +853,13 @@
     document.querySelectorAll("[data-cyc]").forEach(b => b.onclick = () => { draft[b.dataset.cyc] = (draft[b.dataset.cyc] + 1) % 4; drawAvatar(document.getElementById("avatar-canvas"), draft); });
     document.getElementById("btn-rand").onclick = () => { ["skin", "hair", "shirt", "adat"].forEach(k => draft[k] = Math.floor(Math.random() * 4)); drawAvatar(document.getElementById("avatar-canvas"), draft); };
 
-    document.getElementById("login-form").onsubmit = e => {
+    document.getElementById("login-form").onsubmit = e => { // //Proses masuk akun nakhoda
       e.preventDefault();
       const em = document.getElementById("l-email").value.trim().toLowerCase(), f = readDB().accounts[em];
       if (!f || f.pass !== cnHash(document.getElementById("l-pass").value)) { document.getElementById("auth-err").textContent = "Email atau sandi salah."; return; }
       acc = f; saveAccount(acc); enterWorld(false);
     };
-    document.getElementById("reg-form").onsubmit = e => {
+    document.getElementById("reg-form").onsubmit = e => { // //Proses terbitkan paspor baru
       e.preventDefault();
       const em = document.getElementById("r-email").value.trim().toLowerCase(), pw = document.getElementById("r-pass").value, nk = document.getElementById("r-nick").value.trim();
       if (pw.length < 6 || nk.length < 2) { document.getElementById("auth-err").textContent = "Sandi min. 6 & nama min. 2 huruf."; return; }
@@ -720,6 +868,7 @@
       saveAccount(acc); enterWorld(false);
     };
 
+    // //Tombol zoom & dock menu bawah
     document.getElementById("z-in").onclick = () => worldMap?.zoomIn();
     document.getElementById("z-out").onclick = () => worldMap?.zoomOut();
     document.getElementById("z-id").onclick = () => worldMap?.fitBounds(ID_BOUNDS, { padding: [20, 20] });
@@ -737,9 +886,12 @@
       });
     };
 
-    showLanding();
-    loadWorldLandMask();
-    setInterval(syncCartaClock, 15000);
+    // =====================================================
+    // 11. INISIALISASI AWAL & JAM OTOMATIS
+    // =====================================================
+    showLanding(); // //Render halaman awal
+    loadWorldLandMask(); // //Muat batas daratan dunia di latar belakang
+    setInterval(syncCartaClock, 15000); // //Perbarui jam WITA tiap 15 detik
   </script>
 </body>
 </html>
