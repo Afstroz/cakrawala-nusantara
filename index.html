@@ -8,6 +8,18 @@
   <!-- //Stylesheet utama Leaflet untuk peta -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
+        /* [KERJA PELABUHAN CARD & TRACKER] */
+    .work-banner { display:flex; gap:10px; align-items:center; background:#0b2234; border:1px solid rgba(239,208,140,.35); border-radius:12px; padding:10px 12px; margin-bottom:12px; }
+    .work-banner-ico { width:38px; height:38px; border-radius:10px; background:#12334b; border:1px solid var(--line); display:grid; place-items:center; font-size:18px; flex:0 0 auto; }
+    .work-sec-head { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); margin:10px 0 8px; }
+    .job-card { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#0b2030; border:1px solid rgba(239,208,140,.25); border-radius:12px; padding:12px; margin-bottom:8px; text-align:left; }
+    .job-meta { font-size:11px; color:var(--muted); margin-top:3px; line-height:1.45; }
+    .job-reward { color:var(--gold); font-weight:700; font-size:12px; margin-top:5px; }
+    .job-tracker { background:#0b2030; border:1px solid rgba(239,208,140,.32); border-radius:12px; padding:12px; margin-bottom:10px; text-align:left; }
+    .job-pill { display:inline-block; font-size:10px; font-weight:800; letter-spacing:.6px; padding:3px 8px; border-radius:999px; background:rgba(74,222,128,.16); color:#86efac; border:1px solid rgba(74,222,128,.4); margin-bottom:8px; }
+    .job-route-bar { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; font-weight:700; margin:10px 0; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,.1); }
+    .job-dock-box { background:#071927; border:1px solid rgba(239,208,140,.22); border-radius:10px; padding:9px 10px; margin-bottom:8px; }
+
     /* === 1. VARIABEL WARNA & RESET === */
     :root { --gold:#efd08c; --line:#c89d4c; --panel:rgba(7,25,39,.92); --muted:#a9c1cf; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -251,20 +263,23 @@
       { id: "pinisi", name: "Phinisi Niaga", emoji: "⛵", maxKmh: 52, mult: 1.6, kpg: 12000, pearl: 0 },
       { id: "kargo",  name: "Kapal Kargo",   emoji: "🚢", maxKmh: 75, mult: 2.5, kpg: 0,     pearl: 120 }
     ];
-        // //Daftar kerja kargo: scope "provinsi" (antar provinsi) & "kabupaten" (antar kabupaten)
+            // //Daftar kerja kargo: scope "kabupaten" & "provinsi", lengkap dengan XP & batas waktu awal
     const CARGO_JOBS = [
       // //Antar Kabupaten (Sulawesi Selatan)
-      { id: "k1", scope: "kabupaten", title: "Ikan & Garam Pesisir", from: "Makassar",  to: "Takalar",    pay: 1800,  limitSec: 420 },
-      { id: "k2", scope: "kabupaten", title: "Hasil Kebun & Kopi",   from: "Makassar",  to: "Barru",      pay: 2400,  limitSec: 600 },
-      { id: "k3", scope: "kabupaten", title: "Beras & Bahan Pokok",  from: "Parepare",  to: "Makassar",   pay: 2600,  limitSec: 660 },
-      { id: "k4", scope: "kabupaten", title: "Kayu & Pinisi",        from: "Makassar",  to: "Bulukumba",  pay: 3200,  limitSec: 780 },
+      { id: "k1", scope: "kabupaten", title: "Kopra dan hasil kebun", from: "Makassar",  to: "Parepare",   pay: 3600,  xp: 60,  limitSec: 600 },
+      { id: "k2", scope: "kabupaten", title: "Ikan & garam pesisir",  from: "Makassar",  to: "Takalar",    pay: 2200,  xp: 45,  limitSec: 480 },
+      { id: "k3", scope: "kabupaten", title: "Hasil kebun & kopi",    from: "Makassar",  to: "Barru",      pay: 2900,  xp: 55,  limitSec: 660 },
+      { id: "k4", scope: "kabupaten", title: "Beras & bahan pokok",   from: "Parepare",  to: "Makassar",   pay: 3200,  xp: 60,  limitSec: 720 },
+      { id: "k5", scope: "kabupaten", title: "Kayu & pinisi",         from: "Makassar",  to: "Bulukumba",  pay: 3900,  xp: 75,  limitSec: 840 },
 
       // //Antar Provinsi
-      { id: "p1", scope: "provinsi",  title: "Rempah & Kopi",        from: "Makassar",  to: "Balikpapan", pay: 4500,  limitSec: 1200 },
-      { id: "p2", scope: "provinsi",  title: "Semen & Besi",         from: "Surabaya",  to: "Makassar",   pay: 6200,  limitSec: 1500 },
-      { id: "p3", scope: "provinsi",  title: "Kargo Antarpulau",     from: "Makassar",  to: "Surabaya",   pay: 7500,  limitSec: 1500 },
-      { id: "p4", scope: "provinsi",  title: "Logistik Timur",       from: "Makassar",  to: "Jayapura",   pay: 14500, limitSec: 2700 }
+      { id: "p1", scope: "provinsi",  title: "Kopi Toraja",           from: "Makassar",  to: "Balikpapan", pay: 8200,  xp: 140, limitSec: 1500 },
+      { id: "p2", scope: "provinsi",  title: "Rempah & kopi",         from: "Makassar",  to: "Balikpapan", pay: 6500,  xp: 115, limitSec: 1320 },
+      { id: "p3", scope: "provinsi",  title: "Semen & besi",          from: "Surabaya",  to: "Makassar",   pay: 9400,  xp: 165, limitSec: 1800 },
+      { id: "p4", scope: "provinsi",  title: "Kargo antarpulau",      from: "Makassar",  to: "Surabaya",   pay: 10500, xp: 185, limitSec: 1800 },
+      { id: "p5", scope: "provinsi",  title: "Logistik timur",        from: "Makassar",  to: "Jayapura",   pay: 18500, xp: 320, limitSec: 3000 }
     ];
+
 
 
     // =====================================================
@@ -874,12 +889,34 @@
       const rawSec = Math.round(totalKm * SEC_PER_KM + EXTRA_BUFFER_SEC);
       return Math.max(MIN_JOB_SEC, Math.ceil(rawSec / 30) * 30);
     }
-    function renderWork() { // //Render daftar kontrak kargo atau status checkpoint aktif
-      if (!acc || isGuest) return openModal("KERJA", "Masuk dulu untuk ambil kontrak.");
+        function focusJobTargetPort(job) {
+      if (!worldMap || !job) return;
+      const targetName = job.stage === "pickup" ? job.from : job.to;
+      const port = getAllPorts().find(p => p.name === targetName);
+      if (!port) return;
+      drawJobRoute(job, true);
+      worldMap.setView([port.lat, port.lon], Math.max(worldMap.getZoom(), 7), { animate: true });
+      document.getElementById("backdrop").classList.add("hidden");
+      showLandToast(`Tugas diterima. Kapal mengarah ke dermaga ${targetName} melalui jalur laut.`);
+    }
+
+    function renderWork() { // //Tampilan & alur kerja pelabuhan ala kartu rute
+      if (!acc || isGuest) return openModal("KERJA PELABUHAN", "Masuk dulu untuk ambil kontrak.");
       if (acc.activeJob && acc.activeJob.deadlineAt && Date.now() >= acc.activeJob.deadlineAt) {
         clearJobVisual(); acc.activeJob = null; saveAccount(acc); return openModal("Waktu Habis", "Kontrak dibatalkan.");
       }
-            if (!acc.activeJob) {
+
+      const banner = `
+        <div class="work-banner">
+          <div class="work-banner-ico">⚓</div>
+          <div>
+            <div style="font-weight:800;font-size:13px;">Jaringan pelayaran Nusantara</div>
+            <div class="auth-sub">Kapal bergerak lewat jalur laut; bongkar-muat di pelabuhan pesisir atau via klakson 📣.</div>
+          </div>
+        </div>
+      `;
+
+      if (!acc.activeJob) {
         clearJobVisual();
         const filtered = CARGO_JOBS.filter(j => (j.scope || "provinsi") === workScope);
         const tabs = `
@@ -888,18 +925,23 @@
             <button class="shop-tab ${workScope === "kabupaten" ? "active" : ""}" data-wscope="kabupaten" type="button">Antar Kabupaten</button>
           </div>
         `;
+        const head = `<div class="work-sec-head"><span>Lowongan pelayaran</span><span>${filtered.length} rute laut</span></div>`;
         const cards = filtered.map(j => {
           const estMin = Math.max(1, Math.round(estimateJobSeconds(j) / 60));
+          const xp = j.xp || Math.max(25, Math.round(j.pay / 60));
           return `
-            <div class="shop-card" style="text-align:left;margin-bottom:8px;">
-              <b>📦 ${j.title}</b>
-              <div class="auth-sub">${j.from} → ${j.to} · ${formatKpl(j.pay)} · ⏱️ ~${estMin} mnt</div>
-              <button class="btn btn-gold" data-job="${j.id}" type="button">Ambil</button>
+            <div class="job-card">
+              <div>
+                <b>${j.title}</b>
+                <div class="job-meta">⚓ ${j.from} → ${j.to}<br/>⏱️ ~${estMin} mnt · Pelayaran pesisir &amp; antarpulau</div>
+                <div class="job-reward">🪙 ${formatKpl(j.pay)} · ★ ${xp} XP</div>
+              </div>
+              <button class="btn btn-gold" data-job="${j.id}" style="width:auto;white-space:nowrap;" type="button">Ambil tugas</button>
             </div>
           `;
         }).join("");
 
-        openModal("KERJA", tabs + (cards || `<div class="auth-sub">Belum ada kontrak.</div>`));
+        openModal("KERJA PELABUHAN", banner + tabs + head + (cards || `<div class="auth-sub">Belum ada kontrak.</div>`));
 
         document.querySelectorAll("[data-wscope]").forEach(btn => {
           btn.onclick = () => { workScope = btn.dataset.wscope; renderWork(); };
@@ -909,20 +951,41 @@
             const j = CARGO_JOBS.find(x => x.id === btn.dataset.job); if (!j) return;
             const estSec = estimateJobSeconds(j);
             acc.activeJob = { ...j, stage: "pickup", limitSec: estSec, deadlineAt: Date.now() + estSec * 1000 };
-            saveAccount(acc); drawJobRoute(acc.activeJob, true); renderWork();
+            saveAccount(acc);
+            focusJobTargetPort(acc.activeJob);
           };
         });
         return;
       }
 
-      const job = acc.activeJob, isPickup = job.stage === "pickup";
-      const cpPort = getAllPorts().find(p => p.name === (isPickup ? job.from : job.to));
+      const job = acc.activeJob;
+      const isPickup = job.stage === "pickup";
+      const cpName = isPickup ? job.from : job.to;
+      const cpPort = getAllPorts().find(p => p.name === cpName);
       const pos = marker?.getLatLng();
       const distM = (pos && cpPort && worldMap) ? worldMap.distance([pos.lat, pos.lng], [cpPort.lat, cpPort.lon]) : 999999;
       const near = distM <= CHECKPOINT_RADIUS_M;
       const finalPay = Math.round(job.pay * (activeShip().mult || 1));
+      const xp = job.xp || Math.max(25, Math.round(job.pay / 60));
       const leftSec = Math.max(0, Math.ceil((job.deadlineAt - Date.now()) / 1000));
-      openModal("CHECKPOINT", `<div class="shop-card" style="text-align:left;"><b>${job.title}</b><div class="auth-sub">Tahap: <b>${isPickup ? "Ambil di " + job.from : "Antar ke " + job.to}</b> · Jarak: <b>${formatDist(distM)}</b></div><div class="auth-sub">Sisa: <b id="job-timer">${formatLeft(leftSec)}</b> · Upah: <b>${formatKpl(finalPay)}</b></div></div><button class="btn btn-gold" id="btn-step" style="margin-top:8px;" ${near ? "" : "disabled"} type="button">${isPickup ? "Ambil Barang" : "Selesaikan"}</button><button class="btn" id="btn-cancel-job" style="margin-top:6px;" type="button">Batalkan</button>`);
+
+      openModal("KERJA PELABUHAN", banner + `
+        <div class="job-tracker">
+          <div class="job-pill">● ${isPickup ? "MENUJU DERMAGA" : "PENGIRIMAN AKTIF"}</div>
+          <div style="font-size:16px;font-weight:800;">${job.title}</div>
+          <div class="auth-sub">${job.from} → ${job.to} · Upah ${formatKpl(finalPay)} · ★ ${xp} XP</div>
+          <div class="job-route-bar"><span>⚓ ${job.from}</span><span>Sisa <b id="job-timer">${formatLeft(leftSec)}</b></span><span>⚓ ${job.to}</span></div>
+          <div class="job-dock-box">
+            <div style="font-size:12px;font-weight:700;">${isPickup ? "Dermaga asal" : "Dermaga tujuan"}</div>
+            <div class="auth-sub">${cpName} · Jarak <b>${formatDist(distM)}</b></div>
+          </div>
+          <div class="auth-sub" style="margin-bottom:10px;">Kapal mengikuti jalur laut menuju dermaga. Kamu juga bisa membunyikan klakson 📣 saat masuk zona.</div>
+          <button class="btn btn-gold" id="btn-sail-target" type="button">⛵ Berlayar ke ${cpName}</button>
+          <button class="btn" id="btn-step" style="margin-top:6px;" ${near ? "" : "disabled"} type="button">${isPickup ? "Ambil Barang" : "Selesaikan & Bersandar"}</button>
+          <button class="btn" id="btn-cancel-job" style="margin-top:6px;" type="button">Batalkan pekerjaan</button>
+        </div>
+      `);
+
       if (workTick) clearInterval(workTick);
       workTick = setInterval(() => {
         if (!acc?.activeJob) return clearJobVisual();
@@ -930,11 +993,26 @@
         const el = document.getElementById("job-timer"); if (el) el.textContent = formatLeft(rem);
         if (rem <= 0) { clearJobVisual(); acc.activeJob = null; saveAccount(acc); openModal("Waktu Habis", "Kontrak gagal."); }
       }, 500);
+
+      document.getElementById("btn-sail-target")?.addEventListener("click", () => focusJobTargetPort(acc.activeJob));
       document.getElementById("btn-step")?.addEventListener("click", () => {
-        if (acc.activeJob.stage === "pickup") { acc.activeJob.stage = "deliver"; saveAccount(acc); drawJobRoute(acc.activeJob, true); renderWork(); return; }
-        clearJobVisual(); acc.kpg += finalPay; acc.missions = (acc.missions || 0) + 1; acc.city = job.to;
-        pushHistory(acc, "kpl", `Antar ${job.title}`, finalPay); acc.activeJob = null; saveAccount(acc); syncHud();
-        openModal("Selesai", `Kamu menerima +${formatKpl(finalPay)}.`);
+        if (acc.activeJob.stage === "pickup") {
+          acc.activeJob.stage = "deliver";
+          saveAccount(acc);
+          drawJobRoute(acc.activeJob, true);
+          renderWork();
+          return;
+        }
+        clearJobVisual();
+        acc.kpg = (acc.kpg || 0) + finalPay;
+        acc.xp = (acc.xp || 0) + xp;
+        acc.missions = (acc.missions || 0) + 1;
+        acc.city = job.to;
+        pushHistory(acc, "kpl", `Antar ${job.title}`, finalPay);
+        acc.activeJob = null;
+        saveAccount(acc);
+        syncHud();
+        openModal("Selesai", `Kapal telah bersandar di ${job.to}. Kamu menerima +${formatKpl(finalPay)} & +${xp} XP.`);
       });
       document.getElementById("btn-cancel-job")?.addEventListener("click", () => { clearJobVisual(); acc.activeJob = null; saveAccount(acc); renderWork(); });
     }
