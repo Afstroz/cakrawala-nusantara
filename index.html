@@ -473,10 +473,26 @@
     // 7. PETA DUNIA, MARKER PELABUHAN & RUTE KERJA
     // =====================================================
     const activeShip = () => SHIPS.find(s => s.id === (acc?.activeShip || "dayung")) || SHIPS[0]; // //Kapal aktif pemain
-    const shipIcon = () => L.divIcon({ // //Ikon marker kapal yang berotasi sesuai heading
-      className: "", iconSize: [44, 44], iconAnchor: [22, 22],
-      html: `<div style="width:36px;height:36px;border-radius:999px;background:#061420;border:2px solid #efd08c;display:grid;place-items:center;font-size:18px;transform:rotate(${heading}deg)">${activeShip().emoji}</div>`
-    });
+        // //Hitung skala ukuran kapal berdasarkan level zoom peta (besar saat zoom dekat)
+    function getShipScale() {
+      const z = worldMap ? worldMap.getZoom() : 6;
+      const clamped = Math.max(4, Math.min(18, z));
+      return 0.72 + (clamped - 6) * 0.14; // zoom 6 = 1x, zoom 16 = ~2.4x, zoom 18 = ~2.68x
+    }
+
+    const shipIcon = () => {
+      const scale = getShipScale();
+      const box = Math.round(36 * scale);
+      const fontPx = Math.round(18 * scale);
+      const wrap = box + 12;
+      return L.divIcon({
+        className: "",
+        iconSize: [wrap, wrap],
+        iconAnchor: [wrap / 2, wrap / 2],
+        html: `<div style="width:${box}px;height:${box}px;border-radius:999px;background:#061420;border:2px solid #efd08c;display:grid;place-items:center;font-size:${fontPx}px;transform:rotate(${heading}deg);transition:width .12s,height .12s,font-size .12s;">${activeShip().emoji}</div>`
+      });
+    };
+
     function syncPortLabels() { // //Tampilkan label nama pelabuhan saat zoom >= 7
       if (!worldMap) return;
       const show = worldMap.getZoom() >= 7;
@@ -540,7 +556,12 @@
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { minZoom: 2, maxZoom: 18 }).addTo(worldMap);
         LAND_ZONES.forEach(poly => L.polygon(poly, { color: "transparent", fillOpacity: 0, interactive: false }).addTo(worldMap));
         rebuildPortMarkers();
-        worldMap.on("zoomend", () => { syncPortLabels(); if (acc?.activeJob) syncJobCheckpointZone(); });
+        worldMap.on("zoomend", () => {
+  syncPortLabels();
+  if (marker) marker.setIcon(shipIcon()); // //Perbesar/perkecil kapal sesuai zoom
+  if (acc?.activeJob) syncJobCheckpointZone();
+});
+;
         marker = L.marker([sp.lat, sp.lon], { icon: shipIcon(), zIndexOffset: 600 }).addTo(worldMap);
       } else if (marker) { rebuildPortMarkers(); marker.setLatLng([sp.lat, sp.lon]).setIcon(shipIcon()); }
       if (worldMap) {
@@ -697,18 +718,67 @@
     window.addEventListener("pointerup", () => { braking = false; });
 
     // //Loop gerak kapal: kecepatan rata skala zoom in + cek haluan + rollback daratan
+        const joyEl = document.getElementById("joystick"), knobEl = document.getElementById("joystick-knob");
+    let lastSafePos = null; // //Koordinat laut aman terakhir untuk rollback daratan
+    let targetHeading = 0; // //Arah haluan tujuan dari joystick (derajat)
+    let hasHeadingInput = false; // //Penanda apakah joystick sedang diarahkan
+
+    // //Hitung selisih sudut terpendek (-180 s/d 180) agar kapal memutar halus
+    function angleDiffDeg(fromDeg, toDeg) {
+      return ((toDeg - fromDeg + 540) % 360) - 180;
+    }
+
+    function updateJoystick(cx, cy) { // //Set arah tujuan haluan & tenaga (tanpa geser samping)
+      const r = joyEl.getBoundingClientRect(), dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy), cl = Math.min(JOY_MAX_R, d), a = Math.atan2(dy, dx);
+      const kx = Math.cos(a) * cl, ky = Math.sin(a) * cl;
+      knobEl.style.transform = `translate(${kx}px,${ky}px)`;
+      if (d < 8) { joyPower = 0; hasHeadingInput = false; return; }
+      joyPower = cl / JOY_MAX_R;
+      targetHeading = (Math.round((Math.atan2(kx, -ky) * 180) / Math.PI) + 360) % 360;
+      hasHeadingInput = true;
+    }
+    joyEl.addEventListener("pointerdown", e => { e.preventDefault(); joyActive = true; joyEl.setPointerCapture(e.pointerId); updateJoystick(e.clientX, e.clientY); });
+    joyEl.addEventListener("pointermove", e => { if (joyActive) updateJoystick(e.clientX, e.clientY); });
+    const resetJoy = () => { joyActive = false; joyPower = 0; hasHeadingInput = false; knobEl.style.transform = "translate(0px,0px)"; };
+    joyEl.addEventListener("pointerup", resetJoy); joyEl.addEventListener("pointercancel", resetJoy);
+    document.getElementById("brake-btn").addEventListener("pointerdown", e => { e.preventDefault(); braking = true; });
+    window.addEventListener("pointerup", () => { braking = false; });
+
+    // //Loop gerak kapal: putar haluan dulu, baru maju ke depan + skala peta realistis saat zoom dekat
     setInterval(() => {
       if (!worldMap || !marker || document.getElementById("world").classList.contains("hidden")) return;
-      const ship = activeShip(), cap = ship.maxKmh || 30, tgt = braking ? 0 : Math.round(joyPower * cap);
-      speedKmh = braking ? Math.max(0, speedKmh - 10) : (speedKmh < tgt ? Math.min(tgt, speedKmh + 4) : Math.max(tgt, speedKmh - 3));
+      const ship = activeShip(), cap = ship.maxKmh || 30;
       const pos = marker.getLatLng();
       if (!lastSafePos && !isLandBlocked(pos.lat, pos.lng)) lastSafePos = { lat: pos.lat, lng: pos.lng };
 
+      // //1. Putar kepala kapal menuju targetHeading (kecepatan putar dibatasi agar tidak menyamping)
+      let alignFactor = 1;
+      if (hasHeadingInput && !braking) {
+        const diff = angleDiffDeg(heading, targetHeading);
+        const turnRateDeg = Math.max(3.5, 11 - speedKmh * 0.08); // //Semakin kencang, kemudi makin berat
+        if (Math.abs(diff) <= turnRateDeg) heading = targetHeading;
+        else heading = (heading + Math.sign(diff) * turnRateDeg + 360) % 360;
+
+        const remDiff = Math.abs(angleDiffDeg(heading, targetHeading));
+        // //Jika haluan masih melenceng > 35°, tahan laju maju agar tidak menyamping
+        alignFactor = remDiff > 35 ? 0 : Math.max(0, 1 - remDiff / 35);
+      }
+
+      // //2. Hitung kecepatan sesuai tenaga joystick & keselarasan haluan
+      const tgt = (braking || !hasHeadingInput) ? 0 : Math.round(joyPower * cap * alignFactor);
+      speedKmh = braking ? Math.max(0, speedKmh - 10) : (speedKmh < tgt ? Math.min(tgt, speedKmh + 3) : Math.max(tgt, speedKmh - 3));
+
+      // //3. Maju lurus ke arah heading saja (skala makin pelan saat zoom maksimal)
       if (speedKmh > 0) {
-        const ZOOM_IN_SCALE = 0.22;
-        const rad = (heading * Math.PI) / 180, step = (speedKmh / 180) * 0.015 * ZOOM_IN_SCALE;
-        const nLat = pos.lat + Math.cos(rad) * step, nLon = pos.lng + Math.sin(rad) * step;
-        const probeLat = pos.lat + Math.cos(rad) * (step * 1.5), probeLon = pos.lng + Math.sin(rad) * (step * 1.5);
+        const z = worldMap.getZoom();
+        const zoomFactor = z >= 15 ? 0.045 : z >= 12 ? 0.09 : z >= 9 ? 0.16 : 0.28;
+        const rad = (heading * Math.PI) / 180;
+        const step = (speedKmh / 180) * 0.015 * zoomFactor;
+        const nLat = pos.lat + Math.cos(rad) * step;
+        const nLon = pos.lng + Math.sin(rad) * step;
+        const probeLat = pos.lat + Math.cos(rad) * (step * 1.5);
+        const probeLon = pos.lng + Math.sin(rad) * (step * 1.5);
 
         if (isLandBlocked(nLat, nLon) || isLandBlocked(probeLat, probeLon)) {
           speedKmh = 0;
@@ -724,6 +794,7 @@
       marker.setIcon(shipIcon());
       document.getElementById("speed-pill").textContent = `${ship.emoji} ${speedKmh} km/j`;
     }, 100);
+
 
     // =====================================================
     // 10. MENU TOKO, PROFIL, KERJA, BUAT PELABUHAN & DOCK
