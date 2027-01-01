@@ -205,14 +205,18 @@
       "Papua": ["Jayapura"]
     };
 
-    // //Daftar pelabuhan bawaan (Makassar di garis pantai barat)
+        // //Daftar pelabuhan bawaan (termasuk titik kabupaten Sulawesi Selatan)
     const PORTS = [
       { name: "Makassar",   region: "Sulawesi Selatan", lat: -5.125,  lon: 119.398, info: "Pelabuhan Soekarno-Hatta & jalur barat." },
       { name: "Parepare",   region: "Sulawesi Selatan", lat: -4.0135, lon: 119.6255, info: "Jalur pelayaran Selat Makassar." },
+      { name: "Takalar",    region: "Sulawesi Selatan", lat: -5.4500, lon: 119.3800, info: "Dermaga pesisir Kab. Takalar." },
+      { name: "Barru",      region: "Sulawesi Selatan", lat: -4.4260, lon: 119.6180, info: "Dermaga pesisir Kab. Barru." },
+      { name: "Bulukumba",  region: "Sulawesi Selatan", lat: -5.5500, lon: 120.1900, info: "Pelabuhan Bira / Kab. Bulukumba." },
       { name: "Balikpapan", region: "Kalimantan Timur", lat: -1.2379, lon: 116.8529, info: "Gerbang niaga Kalimantan." },
       { name: "Surabaya",   region: "Jawa Timur",       lat: -7.2575, lon: 112.7521, info: "Tanjung Perak." },
       { name: "Jayapura",   region: "Papua",            lat: -2.5337, lon: 140.7181, info: "Ujung timur Nusantara." }
     ];
+
 
     // //Fallback zona daratan manual jika peta dunia belum termuat
     const LAND_ZONES = [
@@ -247,11 +251,21 @@
       { id: "pinisi", name: "Phinisi Niaga", emoji: "⛵", maxKmh: 52, mult: 1.6, kpg: 12000, pearl: 0 },
       { id: "kargo",  name: "Kapal Kargo",   emoji: "🚢", maxKmh: 75, mult: 2.5, kpg: 0,     pearl: 120 }
     ];
+        // //Daftar kerja kargo: scope "provinsi" (antar provinsi) & "kabupaten" (antar kabupaten)
     const CARGO_JOBS = [
-      { id: "j1", title: "Rempah & Kopi",    from: "Makassar", to: "Balikpapan", pay: 4500, limitSec: 240 },
-      { id: "j2", title: "Semen & Besi",     from: "Surabaya", to: "Makassar",   pay: 6200, limitSec: 300 },
-      { id: "j3", title: "Kargo Antarpulau", from: "Makassar", to: "Surabaya",   pay: 7500, limitSec: 360 }
+      // //Antar Kabupaten (Sulawesi Selatan)
+      { id: "k1", scope: "kabupaten", title: "Ikan & Garam Pesisir", from: "Makassar",  to: "Takalar",    pay: 1800,  limitSec: 420 },
+      { id: "k2", scope: "kabupaten", title: "Hasil Kebun & Kopi",   from: "Makassar",  to: "Barru",      pay: 2400,  limitSec: 600 },
+      { id: "k3", scope: "kabupaten", title: "Beras & Bahan Pokok",  from: "Parepare",  to: "Makassar",   pay: 2600,  limitSec: 660 },
+      { id: "k4", scope: "kabupaten", title: "Kayu & Pinisi",        from: "Makassar",  to: "Bulukumba",  pay: 3200,  limitSec: 780 },
+
+      // //Antar Provinsi
+      { id: "p1", scope: "provinsi",  title: "Rempah & Kopi",        from: "Makassar",  to: "Balikpapan", pay: 4500,  limitSec: 1200 },
+      { id: "p2", scope: "provinsi",  title: "Semen & Besi",         from: "Surabaya",  to: "Makassar",   pay: 6200,  limitSec: 1500 },
+      { id: "p3", scope: "provinsi",  title: "Kargo Antarpulau",     from: "Makassar",  to: "Surabaya",   pay: 7500,  limitSec: 1500 },
+      { id: "p4", scope: "provinsi",  title: "Logistik Timur",       from: "Makassar",  to: "Jayapura",   pay: 14500, limitSec: 2700 }
     ];
+
 
     // =====================================================
     // 4. DATABASE AKUN, HASH & DETEKSI DARATAN DUNIA
@@ -378,6 +392,7 @@
     let acc = null, isGuest = false, bgMap = null, worldMap = null, marker = null, portMarkers = [];
     let heading = 0, joyPower = 0, joyActive = false, braking = false, speedKmh = 0;
     let shopTab = "laut", profTab = "ktp", jobRouteLine = null, workTick = null, lastRouteDraw = 0;
+    let workScope = "provinsi"; // //Filter modal kerja: "provinsi" | "kabupaten" 
     const draft = { gender: "male", skin: 1, hair: 0, shirt: 0, adat: 1 };
 
     function drawAvatar(c, a) { // //Gambar avatar pixel ke elemen canvas
@@ -755,21 +770,70 @@
       document.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => { profTab = b.dataset.ptab; renderProfile(); });
     }
 
+    // =====================================================
+    // [AUTO TIMER] Hitung batas waktu otomatis sesuai jarak
+    // Patokan: Makassar <-> Balikpapan (~516 km) = 20 menit
+    // =====================================================
+    const SEC_PER_KM = 2.35;      // //~2.35 detik per km rute lurus
+    const MIN_JOB_SEC = 300;      // //Minimal 5 menit
+    const EXTRA_BUFFER_SEC = 60;  // //Buffer manuver & merapat
+
+    function estimateJobSeconds(job) {
+      if (!worldMap) return job.limitSec || 1200;
+      const allPorts = getAllPorts();
+      const fromPort = allPorts.find(p => p.name === job.from);
+      const toPort = allPorts.find(p => p.name === job.to);
+      if (!fromPort || !toPort) return job.limitSec || 1200;
+
+      const pos = marker ? marker.getLatLng() : { lat: fromPort.lat, lng: fromPort.lon };
+      const distToPickupM = worldMap.distance([pos.lat, pos.lng], [fromPort.lat, fromPort.lon]);
+      const distPickupToDropM = worldMap.distance([fromPort.lat, fromPort.lon], [toPort.lat, toPort.lon]);
+      const totalKm = (distToPickupM + distPickupToDropM) / 1000;
+
+      const rawSec = Math.round(totalKm * SEC_PER_KM + EXTRA_BUFFER_SEC);
+      return Math.max(MIN_JOB_SEC, Math.ceil(rawSec / 30) * 30);
+    }
     function renderWork() { // //Render daftar kontrak kargo atau status checkpoint aktif
       if (!acc || isGuest) return openModal("KERJA", "Masuk dulu untuk ambil kontrak.");
       if (acc.activeJob && acc.activeJob.deadlineAt && Date.now() >= acc.activeJob.deadlineAt) {
         clearJobVisual(); acc.activeJob = null; saveAccount(acc); return openModal("Waktu Habis", "Kontrak dibatalkan.");
       }
-      if (!acc.activeJob) {
+            if (!acc.activeJob) {
         clearJobVisual();
-        openModal("KERJA", CARGO_JOBS.map(j => `<div class="shop-card" style="text-align:left;margin-bottom:8px;"><b>📦 ${j.title}</b><div class="auth-sub">${j.from} → ${j.to} · ${formatKpl(j.pay)}</div><button class="btn btn-gold" data-job="${j.id}" type="button">Ambil</button></div>`).join(""));
-        document.querySelectorAll("[data-job]").forEach(btn => btn.onclick = () => {
-          const j = CARGO_JOBS.find(x => x.id === btn.dataset.job); if (!j) return;
-          acc.activeJob = { ...j, stage: "pickup", deadlineAt: Date.now() + (j.limitSec || 240) * 1000 };
-          saveAccount(acc); drawJobRoute(acc.activeJob, true); renderWork();
+        const filtered = CARGO_JOBS.filter(j => (j.scope || "provinsi") === workScope);
+        const tabs = `
+          <div class="shop-tabs">
+            <button class="shop-tab ${workScope === "provinsi" ? "active" : ""}" data-wscope="provinsi" type="button">Antar Provinsi</button>
+            <button class="shop-tab ${workScope === "kabupaten" ? "active" : ""}" data-wscope="kabupaten" type="button">Antar Kabupaten</button>
+          </div>
+        `;
+        const cards = filtered.map(j => {
+          const estMin = Math.max(1, Math.round(estimateJobSeconds(j) / 60));
+          return `
+            <div class="shop-card" style="text-align:left;margin-bottom:8px;">
+              <b>📦 ${j.title}</b>
+              <div class="auth-sub">${j.from} → ${j.to} · ${formatKpl(j.pay)} · ⏱️ ~${estMin} mnt</div>
+              <button class="btn btn-gold" data-job="${j.id}" type="button">Ambil</button>
+            </div>
+          `;
+        }).join("");
+
+        openModal("KERJA", tabs + (cards || `<div class="auth-sub">Belum ada kontrak.</div>`));
+
+        document.querySelectorAll("[data-wscope]").forEach(btn => {
+          btn.onclick = () => { workScope = btn.dataset.wscope; renderWork(); };
+        });
+        document.querySelectorAll("[data-job]").forEach(btn => {
+          btn.onclick = () => {
+            const j = CARGO_JOBS.find(x => x.id === btn.dataset.job); if (!j) return;
+            const estSec = estimateJobSeconds(j);
+            acc.activeJob = { ...j, stage: "pickup", limitSec: estSec, deadlineAt: Date.now() + estSec * 1000 };
+            saveAccount(acc); drawJobRoute(acc.activeJob, true); renderWork();
+          };
         });
         return;
       }
+
       const job = acc.activeJob, isPickup = job.stage === "pickup";
       const cpPort = getAllPorts().find(p => p.name === (isPickup ? job.from : job.to));
       const pos = marker?.getLatLng();
