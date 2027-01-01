@@ -224,16 +224,60 @@
       "Papua": ["Jayapura"]
     };
 
+        // 37 Provinsi yang punya laut (tanpa Papua Pegunungan)
+    // tier 3 = besar, tier 2 = menengah, tier 1 = kecil
+    // levelBuka: 1 = pulau awal (Sulawesi), 8 = antar pulau, 15 = Indonesia timur
     const PORTS = [
-      { name: "Makassar",   region: "Sulawesi Selatan", lat: -5.125,   lon: 119.398,  info: "Pelabuhan Soekarno-Hatta & jalur barat." },
-      { name: "Parepare",   region: "Sulawesi Selatan", lat: -4.0135,  lon: 119.6255, info: "Jalur pelayaran Selat Makassar." },
-      { name: "Takalar",    region: "Sulawesi Selatan", lat: -5.4500,  lon: 119.3800, info: "Dermaga pesisir Kab. Takalar." },
-      { name: "Barru",      region: "Sulawesi Selatan", lat: -4.4260,  lon: 119.6180, info: "Dermaga pesisir Kab. Barru." },
-      { name: "Bulukumba",  region: "Sulawesi Selatan", lat: -5.5500,  lon: 120.1900, info: "Pelabuhan Bira / Kab. Bulukumba." },
-      { name: "Balikpapan", region: "Kalimantan Timur", lat: -1.2379,  lon: 116.8529, info: "Gerbang niaga Kalimantan." },
-      { name: "Surabaya",   region: "Jawa Timur",       lat: -7.2575,  lon: 112.7521, info: "Tanjung Perak." },
-      { name: "Jayapura",   region: "Papua",            lat: -2.5337,  lon: 140.7181, info: "Ujung timur Nusantara." }
+      // === SUMATERA (10) ===
+      { id: 'aceh',      provinsi: 'Aceh',                       pelabuhan: 'Pelabuhan Malahayati',           kota: 'Banda Aceh',   lat: 5.5983,  lng: 95.5125,  pulau: 'Sumatera',     levelBuka: 8,  tier: 2 },
+      { id: 'sumut',     provinsi: 'Sumatera Utara',             pelabuhan: 'Pelabuhan Belawan',              kota: 'Medan',        lat: 3.7889,  lng: 98.6908,  pulau: 'Sumatera',     levelBuka: 8,  tier: 3 },
+      { id: 'sumbar',    provinsi: 'Sumatera Barat',             pelabuhan: 'Pelabuhan Teluk Bayur',          kota: 'Padang',       lat: -0.9992, lng: 100.3719, pulau: 'Sumatera',     levelBuka: 8,  tier: 2 },
+      { id: 'riau',      provinsi: 'Riau',                       pelabuhan: 'Pelabuhan Dumai',                kota: 'Dumai',        lat: 1.6853,  lng: 101.4481, pulau: 'Sumatera',     levelBuka: 8,  tier: 2 },
+      { id: 'kepri',     provinsi: 'Kepulauan Riau',             pelabuhan: 'Pelabuhan Batu Ampar',           kota: 'Batam',        lat: 1.1585,  lng: 104.0040, pulau: 'Sumatera',     levelBuka: 8,  tier: 2 },
+      { id: 'jambi',     provinsi: 'Jambi',                      pelabuhan: 'Pelabuhan Talang Duku',          kota: 'Jambi',        lat: -1.5553, lng: 103.6581, pulau: 'Sumatera',     levelBuka: 8,  tier: 1 },
+      { id: 'sumsel',    provinsi: 'Sumatera Selatan',           pelabuhan: 'Pelabuhan Boom Baru',            kota: 'Palembang',    lat: -2.9814, lng: 104.7772, pulau: 'Sumatera',     levelBuka: 8,  tier: 2 },
+      { id: 'babel',     provinsi: 'Kepulauan Bangka Belitung',  pelabuhan: 'Pelabuhan Pangkal Balam',        kota: 'Pangkalpinang',lat: -2.0942, lng: 106.1361, pulau: 'Sumatera',     levelBuka: 8,  tier: 1 },
+      { id: 'bengkulu',  provinsi: 'Bengkulu',                   pelabuhan: 'Pelabuhan Pulau Baai',           kota: 'Bengkulu',     lat: -3.9036, lng: 102.2994, pulau: 'Sumatera',     levelBuka: 8,  tier: 1 },
+      { id: 'lampung',   provinsi: 'Lampung',                    pelabuhan: 'Pelabuhan Panjang',              kota: 'Bandar Lampung',lat: -5.4686, lng: 105.3164, pulau: 'Sumatera',     levelBuka: 8,  tier: 2 },
+
+      // === JAWA (6) ===
+      { id: 'banten',    provinsi: 'Banten',                     pelabuhan: 'Pelabuhan Merak',                kota: 'Cilegon',      lat: -5.9317, lng: 105.9992, pulau: 'Jawa',         levelBuka: 8,  tier: 2 },
+      { id: 'jakarta',   provinsi: 'DKI Jakarta',                pelabuhan: 'Pelabuhan Tanjung Priok',        kota: 'Jakarta',      lat: -6.1045, lng: 106.8819, pulau: 'Jawa',         levelBuka: 8,  tier: 3 },
+      { id: 'jabar',     provinsi: 'Jawa Barat',                 pelabuhan: 'Pelabuhan Patimban',             kota: 'Subang',       lat: -6.2414, lng: 107.9056, pulau: 'Jawa',         levelBuka: 8,  tier: 2 },
+      { id: 'jateng',    provinsi: 'Jawa Tengah',                pelabuhan: 'Pelabuhan Tanjung Emas',         kota: 'Semarang',     lat: -6.9508, lng: 110.4258, pulau: 'Jawa',         levelBuka: 8,  tier: 2 },
+      { id: 'diy',       provinsi: 'DI Yogyakarta',              pelabuhan: 'Pelabuhan Tanjung Adikarto',     kota: 'Kulon Progo',  lat: -7.9078, lng: 110.0442, pulau: 'Jawa',         levelBuka: 8,  tier: 1 },
+      { id: 'jatim',     provinsi: 'Jawa Timur',                 pelabuhan: 'Pelabuhan Tanjung Perak',        kota: 'Surabaya',     lat: -7.1975, lng: 112.7336, pulau: 'Jawa',         levelBuka: 8,  tier: 3 },
+
+      // === BALI-NUSA (3) ===
+      { id: 'bali',      provinsi: 'Bali',                       pelabuhan: 'Pelabuhan Benoa',                kota: 'Denpasar',     lat: -8.7456, lng: 115.2117, pulau: 'Bali-Nusa',    levelBuka: 8,  tier: 2 },
+      { id: 'ntb',       provinsi: 'Nusa Tenggara Barat',        pelabuhan: 'Pelabuhan Lembar',               kota: 'Lombok Barat', lat: -8.7275, lng: 116.0714, pulau: 'Bali-Nusa',    levelBuka: 8,  tier: 1 },
+      { id: 'ntt',       provinsi: 'Nusa Tenggara Timur',        pelabuhan: 'Pelabuhan Tenau',                kota: 'Kupang',       lat: -10.1975,lng: 123.5247, pulau: 'Bali-Nusa',    levelBuka: 15, tier: 2 },
+
+      // === KALIMANTAN (5) ===
+      { id: 'kalbar',    provinsi: 'Kalimantan Barat',           pelabuhan: 'Pelabuhan Dwikora',              kota: 'Pontianak',    lat: -0.0211, lng: 109.3331, pulau: 'Kalimantan',   levelBuka: 8,  tier: 2 },
+      { id: 'kalteng',   provinsi: 'Kalimantan Tengah',          pelabuhan: 'Pelabuhan Sampit',               kota: 'Sampit',       lat: -2.5369, lng: 112.9575, pulau: 'Kalimantan',   levelBuka: 8,  tier: 1 },
+      { id: 'kalsel',    provinsi: 'Kalimantan Selatan',         pelabuhan: 'Pelabuhan Trisakti',             kota: 'Banjarmasin',  lat: -3.3328, lng: 114.5583, pulau: 'Kalimantan',   levelBuka: 8,  tier: 2 },
+      { id: 'kaltim',    provinsi: 'Kalimantan Timur',           pelabuhan: 'Pelabuhan Semayang',             kota: 'Balikpapan',   lat: -1.2756, lng: 116.8136, pulau: 'Kalimantan',   levelBuka: 8,  tier: 3 },
+      { id: 'kaltara',   provinsi: 'Kalimantan Utara',           pelabuhan: 'Pelabuhan Malundung',            kota: 'Tarakan',      lat: 3.2844,  lng: 117.5961, pulau: 'Kalimantan',   levelBuka: 8,  tier: 2 },
+
+      // === SULAWESI (6 — Pulau Awal: levelBuka 1) ===
+      { id: 'sulut',     provinsi: 'Sulawesi Utara',             pelabuhan: 'Pelabuhan Bitung',               kota: 'Bitung',       lat: 1.4436,  lng: 125.1908, pulau: 'Sulawesi',     levelBuka: 1,  tier: 3 },
+      { id: 'gorontalo', provinsi: 'Gorontalo',                  pelabuhan: 'Pelabuhan Gorontalo',            kota: 'Gorontalo',    lat: 0.5117,  lng: 123.0631, pulau: 'Sulawesi',     levelBuka: 1,  tier: 1 },
+      { id: 'sulteng',   provinsi: 'Sulawesi Tengah',            pelabuhan: 'Pelabuhan Pantoloan',            kota: 'Palu',         lat: -0.7108, lng: 119.8586, pulau: 'Sulawesi',     levelBuka: 1,  tier: 2 },
+      { id: 'sulbar',    provinsi: 'Sulawesi Barat',             pelabuhan: 'Pelabuhan Belang-Belang',        kota: 'Mamuju',       lat: -2.4783, lng: 119.0189, pulau: 'Sulawesi',     levelBuka: 1,  tier: 1 },
+      { id: 'sulsel',    provinsi: 'Sulawesi Selatan',           pelabuhan: 'Pelabuhan Makassar',             kota: 'Makassar',     lat: -5.1300, lng: 119.4000, pulau: 'Sulawesi',     levelBuka: 1,  tier: 3 },
+      { id: 'sultra',    provinsi: 'Sulawesi Tenggara',          pelabuhan: 'Pelabuhan Kendari',              kota: 'Kendari',      lat: -3.9722, lng: 122.5872, pulau: 'Sulawesi',     levelBuka: 1,  tier: 2 },
+
+      // === MALUKU-PAPUA (7 — Indonesia Timur: levelBuka 15+) ===
+      { id: 'maluku',    provinsi: 'Maluku',                     pelabuhan: 'Pelabuhan Yos Sudarso',          kota: 'Ambon',        lat: -3.6922, lng: 128.1753, pulau: 'Maluku-Papua', levelBuka: 15, tier: 2 },
+      { id: 'malut',     provinsi: 'Maluku Utara',               pelabuhan: 'Pelabuhan Ahmad Yani',           kota: 'Ternate',      lat: 0.7858,  lng: 127.3867, pulau: 'Maluku-Papua', levelBuka: 15, tier: 1 },
+      { id: 'papua',     provinsi: 'Papua',                      pelabuhan: 'Pelabuhan Jayapura',             kota: 'Jayapura',     lat: -2.5364, lng: 140.7158, pulau: 'Maluku-Papua', levelBuka: 16, tier: 3 },
+      { id: 'pabar',     provinsi: 'Papua Barat',                pelabuhan: 'Pelabuhan Sorong',               kota: 'Sorong',       lat: -0.8806, lng: 131.2519, pulau: 'Maluku-Papua', levelBuka: 15, tier: 3 },
+      { id: 'pasel',     provinsi: 'Papua Selatan',              pelabuhan: 'Pelabuhan Merauke',              kota: 'Merauke',      lat: -8.4932, lng: 140.3917, pulau: 'Maluku-Papua', levelBuka: 18, tier: 1 },
+      { id: 'pateng',    provinsi: 'Papua Tengah',               pelabuhan: 'Pelabuhan Nabire',               kota: 'Nabire',       lat: -3.3567, lng: 135.4892, pulau: 'Maluku-Papua', levelBuka: 17, tier: 1 },
+      { id: 'pbd',       provinsi: 'Papua Barat Daya',           pelabuhan: 'Pelabuhan Waisai',               kota: 'Raja Ampat',   lat: -0.4317, lng: 130.8225, pulau: 'Maluku-Papua', levelBuka: 16, tier: 1 }
     ];
+
 
     const LAND_ZONES = [
       [[-5.10, 119.445], [-5.10, 119.62], [-5.26, 119.62], [-5.26, 119.445]],
@@ -508,28 +552,53 @@
           </div>`
       });
     };
-    function syncPortLabels() {
+        function getPortMeta(p) {
+      return {
+        name: p.kota || p.name || p.pelabuhan,
+        label: p.pelabuhan || p.name,
+        region: p.provinsi || p.region || "Nusantara",
+        lat: p.lat,
+        lon: p.lng ?? p.lon,
+        tier: p.tier || 1,
+        levelBuka: p.levelBuka || 1,
+        pulau: p.pulau || "-",
+        custom: Boolean(p.custom),
+        info: p.info || `${p.pulau || "Nusantara"} · Tier ${p.tier || 1} · Lv.${p.levelBuka || 1}`
+      };
+        }
+    
+        function syncPortLabels() {
       if (!worldMap) return;
       const show = worldMap.getZoom() >= 7;
       portMarkers.forEach(m => show ? m.openTooltip() : m.closeTooltip());
     }
-    function rebuildPortMarkers() {
+
+        function rebuildPortMarkers() {
       if (!worldMap) return;
       portMarkers.forEach(m => { try { worldMap.removeLayer(m); } catch {} });
-      portMarkers = getAllPorts().map(p => {
+      portMarkers = getAllPorts().map(raw => {
+        const p = getPortMeta(raw);
+        const radius = p.tier === 3 ? 8 : p.tier === 2 ? 6.5 : 5;
+        const fill = p.custom ? "#f59e0b" : (p.tier === 3 ? "#ef4444" : p.tier === 2 ? "#38bdf8" : "#a3e635");
         const htmlBody = p.custom
           ? `<div class="auth-sub">${p.region} — ${p.info}</div><div class="auth-sub" style="margin-top:4px;">Koordinat: ${p.lat}, ${p.lon}</div><button class="btn" id="btn-del-port" style="margin-top:10px;color:#fca5a5;" type="button">Hapus Pelabuhan</button>`
-          : `${p.region} — ${p.info}`;
+          : `<div class="auth-sub"><b>${p.label}</b><br/>Provinsi: ${p.region}<br/>Pulau: ${p.pulau} · Tier ${p.tier} · Level Buka: ${p.levelBuka}</div>`;
+
         return L.circleMarker([p.lat, p.lon], {
-          radius: 7, color: "#fff", weight: 2,
-          fillColor: p.custom ? "#f59e0b" : "#dc2626", fillOpacity: .95
+          radius,
+          color: "#fff",
+          weight: 1.5,
+          fillColor: fill,
+          fillOpacity: 0.95
         }).addTo(worldMap)
-          .bindTooltip(p.name, { permanent: true, direction: "right", offset: [8, 0] })
+          .bindTooltip(p.label, { permanent: true, direction: "right", offset: [8, 0] })
           .on("click", () => {
-            openModal(`Pelabuhan ${p.name}`, htmlBody);
+            openModal(p.label, htmlBody);
             if (p.custom) {
               document.getElementById("btn-del-port")?.addEventListener("click", () => {
-                removeCustomPort(p.name); rebuildPortMarkers(); syncPortLabels();
+                removeCustomPort(p.name);
+                rebuildPortMarkers();
+                syncPortLabels();
                 document.getElementById("backdrop").classList.add("hidden");
                 showLandToast(`🗑 Pelabuhan "${p.name}" dihapus.`);
               });
@@ -537,6 +606,7 @@
           });
       });
     }
+
     function clearJobVisual() {
       if (workTick) { clearInterval(workTick); workTick = null; }
       try { if (jobRouteLine && worldMap && worldMap.hasLayer(jobRouteLine)) worldMap.removeLayer(jobRouteLine); } catch {}
