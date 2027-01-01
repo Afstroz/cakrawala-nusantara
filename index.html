@@ -552,7 +552,7 @@
           </div>`
       });
     };
-        function getPortMeta(p) {
+            function getPortMeta(p) {
       return {
         name: p.kota || p.name || p.pelabuhan,
         label: p.pelabuhan || p.name,
@@ -565,33 +565,45 @@
         custom: Boolean(p.custom),
         info: p.info || `${p.pulau || "Nusantara"} · Tier ${p.tier || 1} · Lv.${p.levelBuka || 1}`
       };
-        }
+    }
+
     
-        function syncPortLabels() {
+            function syncPortLabels() {
       if (!worldMap) return;
       const show = worldMap.getZoom() >= 7;
       portMarkers.forEach(m => show ? m.openTooltip() : m.closeTooltip());
     }
 
-        function rebuildPortMarkers() {
+
+            function rebuildPortMarkers() {
       if (!worldMap) return;
       portMarkers.forEach(m => { try { worldMap.removeLayer(m); } catch {} });
+
+      const playerLevel = (acc && !isGuest)
+        ? Math.max(calcLevel(acc), 1 + Math.floor((acc.xp || 0) / 250))
+        : 1;
+
       portMarkers = getAllPorts().map(raw => {
         const p = getPortMeta(raw);
-        const radius = p.tier === 3 ? 8 : p.tier === 2 ? 6.5 : 5;
-        const fill = p.custom ? "#f59e0b" : (p.tier === 3 ? "#ef4444" : p.tier === 2 ? "#38bdf8" : "#a3e635");
+        const unlocked = p.custom || playerLevel >= p.levelBuka;
+        const radius = p.tier === 3 ? 5.5 : p.tier === 2 ? 4.2 : 3;
+        const fill = p.custom ? "#f59e0b" : (unlocked ? "#ef4444" : "#64748b");
+        const statusText = p.custom
+          ? "Pelabuhan Kustom"
+          : (unlocked ? "Terbuka" : `Terkunci (Butuh Lv.${p.levelBuka})`);
+
         const htmlBody = p.custom
           ? `<div class="auth-sub">${p.region} — ${p.info}</div><div class="auth-sub" style="margin-top:4px;">Koordinat: ${p.lat}, ${p.lon}</div><button class="btn" id="btn-del-port" style="margin-top:10px;color:#fca5a5;" type="button">Hapus Pelabuhan</button>`
-          : `<div class="auth-sub"><b>${p.label}</b><br/>Provinsi: ${p.region}<br/>Pulau: ${p.pulau} · Tier ${p.tier} · Level Buka: ${p.levelBuka}</div>`;
+          : `<div class="auth-sub"><b>${p.label}</b><br/>Provinsi: ${p.region}<br/>Pulau: ${p.pulau} · Tier ${p.tier} · Status: <b>${statusText}</b></div>`;
 
         return L.circleMarker([p.lat, p.lon], {
           radius,
           color: "#fff",
-          weight: 1.5,
+          weight: 1.2,
           fillColor: fill,
-          fillOpacity: 0.95
+          fillOpacity: unlocked ? 0.95 : 0.72
         }).addTo(worldMap)
-          .bindTooltip(p.label, { permanent: true, direction: "right", offset: [8, 0] })
+          .bindTooltip(p.label, { permanent: true, direction: "right", offset: [6, 0] })
           .on("click", () => {
             openModal(p.label, htmlBody);
             if (p.custom) {
@@ -605,6 +617,8 @@
             }
           });
       });
+
+      syncPortLabels();
     }
 
     function clearJobVisual() {
