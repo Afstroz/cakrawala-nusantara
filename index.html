@@ -96,6 +96,26 @@
     .job-route-bar { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; font-weight:700; margin:10px 0; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,.1); }
     .job-dock-box { background:#071927; border:1px solid rgba(239,208,140,.22); border-radius:10px; padding:9px 10px; margin-bottom:8px; }
   </style>
+      .prof-hero { display:grid; grid-template-columns:74px 1fr auto; gap:10px; align-items:center; background:linear-gradient(155deg,#102b42,#051624); border:1.5px solid rgba(239,208,140,.55); border-radius:14px; padding:12px; margin-bottom:10px; box-shadow:inset 0 1px 0 rgba(255,255,255,.1); }
+    .prof-avatar-box { width:70px; height:70px; border-radius:14px; border:2px solid var(--gold); background:radial-gradient(circle at 50% 25%,rgba(56,189,248,.22),#05131e 72%); display:grid; place-items:center; overflow:hidden; }
+    .prof-kicker { font-size:10px; letter-spacing:1px; color:var(--muted); font-weight:700; }
+    .prof-name { font-size:16px; font-weight:800; color:#eef6fb; line-height:1.2; margin:2px 0; }
+    .prof-sub { font-size:11px; color:var(--muted); }
+    .prof-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; font-size:11px; color:var(--gold); font-weight:700; }
+    .prof-actions { display:flex; flex-direction:column; gap:6px; }
+    .prof-actions .btn { padding:7px 10px; font-size:11px; white-space:nowrap; }
+    .prof-stats-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px; }
+    .stat-tile { background:#0b2030; border:1px solid rgba(239,208,140,.25); border-radius:12px; padding:10px 12px; display:flex; align-items:center; gap:10px; }
+    .stat-ico { font-size:18px; line-height:1; flex:0 0 auto; }
+    .stat-val { font-size:14px; font-weight:800; color:#eef6fb; }
+    .stat-lbl { font-size:11px; color:var(--muted); margin-top:2px; }
+    .hist-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:8px 0; }
+    .hist-filters { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    .hist-chip { padding:6px 10px; border-radius:999px; border:1px solid rgba(239,208,140,.3); background:#0b2030; color:#eef6fb; font-size:11px; font-weight:700; cursor:pointer; }
+    .hist-chip.active { background:linear-gradient(180deg,#efd08c,#c89d4c); color:#071927; border-color:var(--gold); }
+    .hist-card { background:#0b2030; border:1px solid rgba(239,208,140,.2); border-radius:12px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .hist-time { font-size:11px; color:var(--muted); margin-top:2px; }
+    @media (max-width:420px) { .prof-hero { grid-template-columns:64px 1fr; } .prof-actions { grid-column:1/-1; flex-direction:row; } }
 </head>
 <body>
   <div id="cn-root">
@@ -291,12 +311,13 @@
       try { localStorage.setItem(DB_KEY, JSON.stringify(db)); localStorage.setItem(SES_KEY, a.email); } catch {}
     }
     const calcLevel = (a) => 1 + Math.floor((a?.missions || 0) / 2);
-    function pushHistory(a, type, label, delta) {
+        function pushHistory(a, type, label, delta, port = a?.city) {
       if (!a) return;
       if (!Array.isArray(a.history)) a.history = [];
-      a.history.unshift({ type, label, delta });
+      a.history.unshift({ type, label, delta, port, time: Date.now() });
       if (a.history.length > 40) a.history.length = 40;
     }
+
 
     let LAND_POLYS = [];
     let landMaskStatus = "loading";
@@ -835,11 +856,151 @@
       document.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => { profTab = b.dataset.ptab; renderProfile(); });
     }
 
-    function renderWork() {
-      if (!acc || isGuest) return openModal("KERJA PELABUHAN", "Masuk dulu untuk ambil kontrak.");
-      if (acc.activeJob && acc.activeJob.deadlineAt && Date.now() >= acc.activeJob.deadlineAt) {
-        clearJobVisual(); acc.activeJob = null; saveAccount(acc); return openModal("Waktu Habis", "Kontrak dibatalkan.");
-      }
+        let histFilter = "all";
+
+    function formatHistTime(ts) {
+      if (!ts) return "Baru saja";
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 60) return "Baru saja";
+      return new Date(ts).toLocaleString("id-ID", {
+        timeZone: "Asia/Makassar",
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).replace(",", "");
+    }
+
+    function openAvatarEditorModal() {
+      if (!acc || isGuest) return openModal("PROFIL", "Masuk dulu untuk menghias avatar.");
+      const editDraft = {
+        gender: acc.gender || "male",
+        skin: acc.skin ?? 1,
+        hair: acc.hair ?? 0,
+        shirt: acc.shirt ?? 0,
+        adat: acc.adat ?? 1
+      };
+
+      const paint = () => drawAvatar(document.getElementById("edit-avatar-canvas"), editDraft);
+
+      openModal("HIAS AVATAR NAKHODA", `
+        <div class="studio">
+          <canvas class="pixel" id="edit-avatar-canvas" width="84" height="84"></canvas>
+          <div class="cust-grid" style="flex:1;">
+            <button class="btn" id="ed-male" type="button">Pria</button>
+            <button class="btn" id="ed-female" type="button">Wanita</button>
+            <button class="btn" data-edcyc="skin" type="button">Kulit</button>
+            <button class="btn" data-edcyc="hair" type="button">Rambut</button>
+            <button class="btn" data-edcyc="shirt" type="button">Baju</button>
+            <button class="btn" data-edcyc="adat" type="button">Adat</button>
+            <button class="btn full" id="ed-rand" type="button">Acak</button>
+          </div>
+        </div>
+        <button class="btn btn-gold" id="ed-save" style="margin-top:8px;" type="button">Simpan Avatar</button>
+      `);
+      paint();
+
+      document.getElementById("ed-male").onclick = () => { editDraft.gender = "male"; paint(); };
+      document.getElementById("ed-female").onclick = () => { editDraft.gender = "female"; paint(); };
+      document.querySelectorAll("[data-edcyc]").forEach(b => {
+        b.onclick = () => { editDraft[b.dataset.edcyc] = (editDraft[b.dataset.edcyc] + 1) % 4; paint(); };
+      });
+      document.getElementById("ed-rand").onclick = () => {
+        ["skin", "hair", "shirt", "adat"].forEach(k => { editDraft[k] = Math.floor(Math.random() * 4); });
+        paint();
+      };
+      document.getElementById("ed-save").onclick = () => {
+        Object.assign(acc, editDraft);
+        saveAccount(acc);
+        syncHud();
+        renderProfile();
+        showLandToast("✨ Avatar nakhoda tersimpan!");
+      };
+    }
+
+    function renderProfile() {
+      if (!acc || isGuest) return openModal("PROFIL", "Masuk dulu untuk melihat paspor.");
+
+      const nik = `CN-${String(cnHash(acc.email)).slice(0, 8).toUpperCase()}`;
+      const xp = acc.xp || 0;
+      const level = Math.max(calcLevel(acc), 1 + Math.floor(xp / 250));
+      const bizCount = Array.isArray(acc.biz) ? acc.biz.length : 0;
+      const shipCount = Array.isArray(acc.ships) ? acc.ships.length : 1;
+      const fuelPct = Math.round(typeof getFuelValue === "function" ? getFuelValue() : (acc.fuel ?? 100));
+      const visitedPorts = new Set([acc.city, ...(acc.history || []).map(h => h.port).filter(Boolean)].filter(Boolean));
+      const overall = (acc.kpg || 0) * 2 + xp * 15 + (acc.pearl || 0) * 250;
+
+      const heroHtml = `
+        <div class="prof-hero">
+          <div class="prof-avatar-box"><canvas class="pixel" id="ktp-avatar" width="66" height="66"></canvas></div>
+          <div>
+            <div class="prof-kicker">PASPOR · ${nik}</div>
+            <div class="prof-name">${acc.nick || "Nakhoda"}</div>
+            <div class="prof-sub">${acc.city || "Makassar"}, ${acc.prov || "Sulawesi Selatan"}</div>
+            <div class="prof-badges"><span>★ LV.${level}</span><span>·</span><span>⚓ ${level <= 2 ? "Pelaut pemula" : "Nakhoda berpengalaman"}</span></div>
+          </div>
+          <div class="prof-actions">
+            <button class="btn btn-gold" id="btn-edit-avatar" type="button">✨ Hias profil</button>
+            <button class="btn" id="btn-prof-logout" type="button">↪ Keluar</button>
+          </div>
+        </div>
+      `;
+
+      const statsHtml = `
+        <div class="prof-stats-grid">
+          <div class="stat-tile"><div class="stat-ico">🪙</div><div><div class="stat-val">${Number(acc.kpg || 0).toLocaleString("id-ID")} ${CURRENCY_CODE}</div><div class="stat-lbl">Saldo</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">⚓</div><div><div class="stat-val">${bizCount} · ${shipCount}</div><div class="stat-lbl">Dermaga · Armada</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">👑</div><div><div class="stat-val">${acc.missions || 0} misi</div><div class="stat-lbl">Pelayaran tuntas</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">⛽</div><div><div class="stat-val">${fuelPct}%</div><div class="stat-lbl">Tangki solar</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">⭐</div><div><div class="stat-val">${xp.toLocaleString("id-ID")}</div><div class="stat-lbl">Pengalaman (XP)</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">🦪</div><div><div class="stat-val">${(acc.pearl || 0).toLocaleString("id-ID")}</div><div class="stat-lbl">Mutiara</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">🗺️</div><div><div class="stat-val">${visitedPorts.size} / ${getAllPorts().length}</div><div class="stat-lbl">Pelabuhan dijelajahi</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">🏆</div><div><div class="stat-val">${overall.toLocaleString("id-ID")}</div><div class="stat-lbl">Poin overall</div></div></div>
+        </div>
+      `;
+
+      const list = (acc.history || []).filter(h => histFilter === "all" || h.type === histFilter);
+      const histHtml = `
+        <div class="hist-head">
+          <div class="prof-kicker">RIWAYAT TRANSAKSI</div>
+          <button class="btn" id="btn-prof-shop" style="width:auto;padding:5px 10px;font-size:11px;" type="button">🛒 Armada</button>
+        </div>
+        <div class="hist-filters">
+          <button class="hist-chip ${histFilter === "all" ? "active" : ""}" data-hfilter="all" type="button">Semua</button>
+          <button class="hist-chip ${histFilter === "kpl" ? "active" : ""}" data-hfilter="kpl" type="button">🪙 ${CURRENCY_CODE}</button>
+          <button class="hist-chip ${histFilter === "pearl" ? "active" : ""}" data-hfilter="pearl" type="button">🦪 Mutiara</button>
+        </div>
+        ${list.length
+          ? list.map(h => `
+              <div class="hist-card">
+                <div>
+                  <div style="font-weight:700;font-size:12px;">${h.label}</div>
+                  <div class="hist-time">${formatHistTime(h.time)}</div>
+                </div>
+                <div class="${h.delta >= 0 ? "hist-pos" : "hist-neg"}">${h.delta >= 0 ? "+" : ""}${Number(h.delta || 0).toLocaleString("id-ID")} ${h.type === "pearl" ? "🦪" : CURRENCY_CODE}</div>
+              </div>
+            `).join("")
+          : `<div class="auth-sub">Belum ada transaksi pada filter ini.</div>`
+        }
+      `;
+
+      openModal("PROFIL · IDENTITAS & RIWAYAT", heroHtml + statsHtml + histHtml);
+      drawAvatar(document.getElementById("ktp-avatar"), acc);
+
+      document.querySelectorAll("[data-hfilter]").forEach(btn => {
+        btn.onclick = () => { histFilter = btn.dataset.hfilter; renderProfile(); };
+      });
+      document.getElementById("btn-edit-avatar")?.addEventListener("click", openAvatarEditorModal);
+      document.getElementById("btn-prof-shop")?.addEventListener("click", () => { shopTab = "laut"; renderShop(); });
+      document.getElementById("btn-prof-logout")?.addEventListener("click", () => {
+        clearJobVisual();
+        document.getElementById("backdrop").classList.add("hidden");
+        acc = null; isGuest = false;
+        try { localStorage.removeItem(SES_KEY); } catch {}
+        showLanding();
+      });
+    }
+
 
       const banner = `
         <div class="work-banner">
