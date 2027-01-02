@@ -568,24 +568,46 @@
     }
 
     
-            function syncPortLabels() {
+                function syncPortLabels() {
       if (!worldMap) return;
       const show = worldMap.getZoom() >= 7;
-      portMarkers.forEach(m => show ? m.openTooltip() : m.closeTooltip());
+      (portMarkers || []).forEach(m => {
+        try { show ? m.openTooltip() : m.closeTooltip(); } catch {}
+      });
     }
 
+ 
 
-            function rebuildPortMarkers() {
+                function rebuildPortMarkers() {
       if (!worldMap) return;
-      portMarkers.forEach(m => { try { worldMap.removeLayer(m); } catch {} });
+      (portMarkers || []).forEach(m => {
+        try { worldMap.removeLayer(m); } catch {}
+      });
 
-      const playerLevel = (acc && !isGuest)
-        ? Math.max(calcLevel(acc), 1 + Math.floor((acc.xp || 0) / 250))
+      const rawLevel = (acc && !isGuest)
+        ? Math.max(typeof calcLevel === "function" ? calcLevel(acc) : 1, 1 + Math.floor((acc.xp || 0) / 250))
         : 1;
 
-      portMarkers = getAllPorts().map(raw => {
-        const p = getPortMeta(raw);
-        const unlocked = p.custom || playerLevel >= p.levelBuka;
+      const list = typeof getAllPorts === "function" ? getAllPorts() : (typeof PORTS !== "undefined" ? PORTS : []);
+      portMarkers = list.map(raw => {
+        const p = typeof getPortMeta === "function"
+          ? getPortMeta(raw)
+          : {
+              name: raw.kota || raw.name || raw.pelabuhan,
+              label: raw.pelabuhan || raw.name,
+              region: raw.provinsi || raw.region || "Nusantara",
+              lat: raw.lat,
+              lon: raw.lng ?? raw.lon,
+              tier: raw.tier || 1,
+              levelBuka: raw.levelBuka || 1,
+              pulau: raw.pulau || "-",
+              custom: Boolean(raw.custom),
+              info: raw.info || ""
+            };
+
+        if (typeof p.lat !== "number" || typeof p.lon !== "number") return null;
+
+        const unlocked = p.custom || rawLevel >= p.levelBuka;
         const radius = p.tier === 3 ? 5.5 : p.tier === 2 ? 4.2 : 3;
         const fill = p.custom ? "#f59e0b" : (unlocked ? "#ef4444" : "#64748b");
         const statusText = p.custom
@@ -596,30 +618,32 @@
           ? `<div class="auth-sub">${p.region} — ${p.info}</div><div class="auth-sub" style="margin-top:4px;">Koordinat: ${p.lat}, ${p.lon}</div><button class="btn" id="btn-del-port" style="margin-top:10px;color:#fca5a5;" type="button">Hapus Pelabuhan</button>`
           : `<div class="auth-sub"><b>${p.label}</b><br/>Provinsi: ${p.region}<br/>Pulau: ${p.pulau} · Tier ${p.tier} · Status: <b>${statusText}</b></div>`;
 
-        return L.circleMarker([p.lat, p.lon], {
+        const m = L.circleMarker([p.lat, p.lon], {
           radius,
           color: "#fff",
           weight: 1.2,
           fillColor: fill,
           fillOpacity: unlocked ? 0.95 : 0.72
-        }).addTo(worldMap)
-          .bindTooltip(p.label, { permanent: true, direction: "right", offset: [6, 0] })
-          .on("click", () => {
-            openModal(p.label, htmlBody);
-            if (p.custom) {
-              document.getElementById("btn-del-port")?.addEventListener("click", () => {
-                removeCustomPort(p.name);
-                rebuildPortMarkers();
-                syncPortLabels();
-                document.getElementById("backdrop").classList.add("hidden");
-                showLandToast(`🗑 Pelabuhan "${p.name}" dihapus.`);
-              });
-            }
-          });
-      });
+        }).addTo(worldMap);
+
+        m.bindTooltip(p.label, { permanent: true, direction: "right", offset: [6, 0] });
+        m.on("click", () => {
+          openModal(p.label, htmlBody);
+          if (p.custom) {
+            document.getElementById("btn-del-port")?.addEventListener("click", () => {
+              removeCustomPort(p.name);
+              rebuildPortMarkers();
+              document.getElementById("backdrop").classList.add("hidden");
+              showLandToast(`🗑 Pelabuhan "${p.name}" dihapus.`);
+            });
+          }
+        });
+        return m;
+      }).filter(Boolean);
 
       syncPortLabels();
     }
+
 
     function clearJobVisual() {
       if (workTick) { clearInterval(workTick); workTick = null; }
@@ -655,11 +679,12 @@
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { minZoom: 2, maxZoom: 18 }).addTo(worldMap);
         LAND_ZONES.forEach(poly => L.polygon(poly, { color: "transparent", fillOpacity: 0, interactive: false }).addTo(worldMap));
         rebuildPortMarkers();
-        worldMap.on("zoomend", () => {
+                worldMap.on("zoomend", () => {
           syncPortLabels();
           if (marker) marker.setIcon(shipIcon());
           if (acc?.activeJob) syncJobCheckpointZone();
         });
+
         marker = L.marker([sp.lat, sp.lon], { icon: shipIcon(), zIndexOffset: 600 }).addTo(worldMap);
       } else if (marker) { rebuildPortMarkers(); marker.setLatLng([sp.lat, sp.lon]).setIcon(shipIcon()); }
       if (worldMap) {
