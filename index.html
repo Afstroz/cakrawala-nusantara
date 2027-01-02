@@ -73,9 +73,15 @@
     .shop-tabs, .prof-tabs { display:flex; gap:6px; margin-bottom:10px; }
     .shop-tab, .prof-tab { flex:1; padding:8px; border-radius:9px; border:1px solid rgba(239,208,140,.35); background:#0d2233; color:#eef6fb; font-size:12px; font-weight:700; cursor:pointer; }
     .shop-tab.active, .prof-tab.active { background:var(--gold); color:#071927; }
-    .shop-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
-    .shop-card { background:#0b2030; border:1px solid rgba(239,208,140,.25); border-radius:10px; padding:10px; text-align:center; }
+    .market-tabs { overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; }
+    .market-tabs .shop-tab { flex:0 0 auto; white-space:nowrap; }
+    .shop-grid { display:grid; grid-template-columns:1fr; gap:8px; }
+    .shop-card { background:#0b2030; border:1px solid rgba(239,208,140,.25); border-radius:10px; padding:10px; text-align:left; }
     .shop-card.owned { border-color:#4ade80; }
+    .shop-card-head { display:flex; align-items:center; gap:10px; }
+    .shop-emoji { font-size:26px; }
+    .shop-specs { color:var(--muted); font-size:12px; margin-top:6px; }
+    .shop-error { color:#f87171; font-size:12px; font-weight:700; min-height:16px; margin-top:4px; }
     .price { color:var(--gold); font-weight:700; font-size:12px; margin:6px 0; }
     .hist-pos { color:#4ade80; font-weight:700; }
     .hist-neg { color:#f87171; font-weight:700; }
@@ -206,7 +212,7 @@
       <button class="horn-btn" id="horn-btn" title="Klakson / Checkpoint" type="button">📣</button>
       <button class="brake-btn" id="brake-btn" type="button">REM</button>
       <div class="speed-pill" id="speed-pill">🚣 0 km/j</div>
-      <div class="dock-wrap"><nav class="dock"><button id="d-pass" type="button">Paspor</button><button id="d-shop" type="button">Beli</button><button id="d-biz" type="button">Bisnis</button><button id="d-work" type="button">Kerja</button><button id="d-menu" type="button">Menu</button></nav></div>
+      <div class="dock-wrap"><nav class="dock"><button id="d-pass" type="button">Paspor</button><button id="d-shop" type="button">Pasar</button><button id="d-biz" type="button">Bisnis</button><button id="d-work" type="button">Kerja</button><button id="d-menu" type="button">Menu</button></nav></div>
     </section>
 
     <!-- [MODAL] Kontainer modal dinamis -->
@@ -326,9 +332,10 @@
     // 3. DATA ARMADA KAPAL & KONTRAK KERJA KARGO
     // =====================================================
     const SHIPS = [
-      { id: "dayung", name: "Perahu Dayung", emoji: "🚣", maxKmh: 14, mult: 1,   kpg: 0,     pearl: 0 },
-      { id: "pinisi", name: "Phinisi Niaga", emoji: "⛵", maxKmh: 24, mult: 1.6, kpg: 12000, pearl: 0 },
-      { id: "kargo",  name: "Kapal Kargo",   emoji: "🚢", maxKmh: 34, mult: 2.5, kpg: 0,     pearl: 120 }
+      { id: "dayung", name: "Perahu Nelayan", emoji: "🛶", maxKmh: 50, capacity: "Muatan kecil", mult: 1, kpg: 0, pearl: 0 },
+      { id: "kayu", name: "Kapal Kayu", emoji: "⛵", maxKmh: 60, capacity: "Muatan sedang", mult: 1, kpg: 4000, pearl: 0 },
+      { id: "pinisi", name: "Phinisi Niaga", emoji: "⛴️", maxKmh: 70, capacity: "Muatan besar", mult: 1.6, kpg: 12000, pearl: 0 },
+      { id: "kargo", name: "Kapal Pesiar Premium", emoji: "🚢", maxKmh: 90, capacity: "Muatan sangat besar", mult: 2.5, kpg: 0, pearl: 500 }
     ];
 
     const CARGO_JOBS = [
@@ -479,7 +486,7 @@
     const JOY_MAX_R = 40;
     let acc = null, isGuest = false, bgMap = null, worldMap = null, marker = null, portMarkers = [];
     let heading = 0, joyPower = 0, joyActive = false, braking = false, speedKmh = 0;
-    let shopTab = "laut", workScope = "provinsi", histFilter = "all";
+    let shopTab = "armada", workScope = "provinsi", histFilter = "all";
     let jobRouteLine = null, workTick = null, lastRouteDraw = 0;
     const draft = { gender: "male", skin: 1, hair: 0, shirt: 0, adat: 1 };
 
@@ -1132,32 +1139,42 @@
       showLandToast(`Tugas diterima. Kapal mengarah ke dermaga ${targetName} melalui jalur laut.`);
     }
 
-    // Merender modal toko armada & voucher
+    // Merender Pasar Dermaga; tab selain Armada sengaja dikosongkan.
     function renderShop() {
-      if (!acc || isGuest) return openModal("TOKO", "Masuk atau terbitkan paspor dulu.");
+      if (!acc || isGuest) return openModal("PASAR DERMAGA", "Masuk atau terbitkan paspor dulu.");
+      if (!Array.isArray(acc.ships)) acc.ships = ["dayung"];
+      if (!acc.ships.includes("dayung")) acc.ships.unshift("dayung");
+      if (!acc.ships.includes(acc.activeShip)) acc.activeShip = "dayung";
       if (!Array.isArray(acc.usedVouchers)) acc.usedVouchers = [];
-      const head = `<div class="auth-sub">Saldo: <b>${formatKpl(acc.kpg)}</b> · <b>🦪 ${acc.pearl || 0}</b></div><div class="shop-tabs"><button class="shop-tab ${shopTab === "laut" ? "active" : ""}" data-tab="laut" type="button">Armada</button><button class="shop-tab ${shopTab === "boost" ? "active" : ""}" data-tab="boost" type="button">Voucher</button></div>`;
-      const body = shopTab === "laut"
-        ? `<div class="shop-grid">` + SHIPS.map(s => {
-            const own = acc.ships.includes(s.id), act = acc.activeShip === s.id;
-            return `<div class="shop-card ${act ? "owned" : ""}"><div>${s.emoji}</div><b>${s.name}</b><div class="price">${act ? "Dipakai" : (s.pearl ? "🦪 " + s.pearl : formatKpl(s.kpg))}</div>${own ? (act ? "" : `<button class="btn btn-gold" data-eq="${s.id}" type="button">Pakai</button>`) : `<button class="btn btn-gold" data-buy-ship="${s.id}" type="button">Beli</button>`}</div>`;
-          }).join("") + `</div>`
-        : `<div class="voucher-row"><input id="voucher-in" placeholder="Kode voucher (TROZNAV)" type="text" /><button class="btn" id="voucher-btn" style="width:auto;" type="button">Tukar</button></div>`;
-      openModal("TOKO", head + body);
-      document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { shopTab = b.dataset.tab; renderShop(); });
+
+      const tabs = [
+        ["armada", "⚓ Armada"], ["angin", "🌬️ Angin Buritan"], ["gaya", "🧢 Gaya Nakhoda"],
+        ["bekal", "🎒 Bekal"], ["mutiara", "🦪 Mutiara"], ["voucher", "🎟️ Voucher"]
+      ];
+      const head = `<div class="auth-sub">Saldo: <b>${formatKpl(acc.kpg)}</b> · <b>🦪 ${acc.pearl || 0}</b></div><div class="shop-tabs market-tabs" role="tablist">${tabs.map(([id, label]) => `<button class="shop-tab ${shopTab === id ? "active" : ""}" data-market-tab="${id}" role="tab" aria-selected="${shopTab === id}" type="button">${label}</button>`).join("")}</div>`;
+      const body = shopTab === "armada" ? `<div class="shop-grid">${SHIPS.map(s => {
+        const own = acc.ships.includes(s.id), act = acc.activeShip === s.id;
+        const price = s.pearl ? `🦪 ${s.pearl} mutiara` : (s.kpg ? formatKpl(s.kpg) : "Dimiliki");
+        const action = own
+          ? (act ? `<b class="hist-pos">Dimiliki · Aktif</b>` : `<div class="hist-pos">Dimiliki</div><button class="btn btn-gold" data-eq="${s.id}" type="button">Pakai</button>`)
+          : `<div class="price">${price}</div><button class="btn btn-gold" data-buy-ship="${s.id}" type="button">Beli</button>`;
+        return `<article class="shop-card ${act ? "owned" : ""}"><div class="shop-card-head"><span class="shop-emoji" aria-hidden="true">${s.emoji}</span><div><b>${s.name}</b><div class="shop-specs">⚡ ${s.maxKmh} km/j · ${s.capacity}</div></div></div><div style="margin-top:8px;">${action}<div class="shop-error" id="ship-error-${s.id}" aria-live="polite"></div></div></article>`;
+      }).join("")}</div>` : "";
+
+      openModal("PASAR DERMAGA", head + body);
+      document.querySelectorAll("[data-market-tab]").forEach(b => b.onclick = () => { shopTab = b.dataset.marketTab; renderShop(); });
       document.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { acc.activeShip = b.dataset.eq; saveAccount(acc); marker?.setIcon(shipIcon()); renderShop(); });
       document.querySelectorAll("[data-buy-ship]").forEach(b => b.onclick = () => {
-        const s = SHIPS.find(x => x.id === b.dataset.buyShip); if (!s) return;
-        if (s.pearl > 0) { if (acc.pearl < s.pearl) return openModal("Kurang", "Mutiara belum cukup."); acc.pearl -= s.pearl; pushHistory(acc, "pearl", `Beli ${s.name}`, -s.pearl); }
-        else { if (acc.kpg < s.kpg) return openModal("Kurang", `${CURRENCY_NAME} belum cukup.`); acc.kpg -= s.kpg; pushHistory(acc, "kpl", `Beli ${s.name}`, -s.kpg); }
+        const s = SHIPS.find(x => x.id === b.dataset.buyShip); if (!s || acc.ships.includes(s.id)) return;
+        const error = document.getElementById(`ship-error-${s.id}`);
+        if (s.pearl > 0) {
+          if ((acc.pearl || 0) < s.pearl) { if (error) error.textContent = "Mutiara tidak cukup."; return; }
+          acc.pearl -= s.pearl; pushHistory(acc, "pearl", `Beli ${s.name}`, -s.pearl);
+        } else {
+          if ((acc.kpg || 0) < s.kpg) { if (error) error.textContent = `${CURRENCY_NAME} tidak cukup.`; return; }
+          acc.kpg -= s.kpg; pushHistory(acc, "kpl", `Beli ${s.name}`, -s.kpg);
+        }
         acc.ships.push(s.id); acc.activeShip = s.id; saveAccount(acc); syncHud(); marker?.setIcon(shipIcon()); renderShop();
-      });
-      document.getElementById("voucher-btn")?.addEventListener("click", () => {
-        const c = (document.getElementById("voucher-in")?.value || "").trim().toUpperCase();
-        if (c !== "TROZNAV") return openModal("Invalid", "Kode tidak dikenali.");
-        if (acc.usedVouchers.includes(c)) return openModal("Sudah Diklaim", "Voucher hanya bisa dipakai 1 kali per akun.");
-        acc.usedVouchers.push(c); acc.pearl = (acc.pearl || 0) + 50; pushHistory(acc, "pearl", "Voucher TROZNAV", 50);
-        saveAccount(acc); syncHud(); openModal("Berhasil", "+50 Mutiara ditambahkan.");
       });
     }
 
@@ -1294,7 +1311,7 @@
         btn.onclick = () => { histFilter = btn.dataset.hfilter; renderProfile(); };
       });
       document.getElementById("btn-edit-avatar")?.addEventListener("click", openAvatarEditorModal);
-      document.getElementById("btn-prof-shop")?.addEventListener("click", () => { shopTab = "laut"; renderShop(); });
+      document.getElementById("btn-prof-shop")?.addEventListener("click", () => { shopTab = "armada"; renderShop(); });
       document.getElementById("btn-prof-logout")?.addEventListener("click", doLogoutAccount);
     }
 
@@ -1510,7 +1527,7 @@
           if (act === "paspor") return renderProfile();
           if (act === "kerja") return renderWork();
           if (act === "biz") return document.getElementById("d-biz")?.click();
-          if (act === "armada") { shopTab = "laut"; return renderShop(); }
+          if (act === "armada") { shopTab = "armada"; return renderShop(); }
           if (act === "buat-port") return openCreatePortModal();
           if (act === "reset-map") { document.getElementById("backdrop").classList.add("hidden"); worldMap?.fitBounds(ID_BOUNDS, { padding: [20, 20] }); return; }
           if (act === "home") { document.getElementById("backdrop").classList.add("hidden"); return showLanding(); }
@@ -1601,7 +1618,7 @@
     document.getElementById("z-out").onclick = () => worldMap?.zoomOut();
     document.getElementById("z-id").onclick = () => worldMap?.fitBounds(ID_BOUNDS, { padding: [20, 20] });
     document.getElementById("d-pass").onclick = renderProfile;
-    document.getElementById("d-shop").onclick = renderShop;
+    document.getElementById("d-shop").onclick = () => { shopTab = "armada"; renderShop(); };
     document.getElementById("d-work").onclick = renderWork;
     document.getElementById("d-menu").onclick = renderMenu;
     document.getElementById("d-biz").onclick = () => {
