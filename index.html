@@ -75,13 +75,21 @@
     .shop-tab.active, .prof-tab.active { background:var(--gold); color:#071927; }
     .market-tabs { overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; }
     .market-tabs .shop-tab { flex:0 0 auto; white-space:nowrap; }
-    .shop-grid { display:grid; grid-template-columns:1fr; gap:8px; }
-    .shop-card { background:#0b2030; border:1px solid rgba(239,208,140,.25); border-radius:10px; padding:10px; text-align:left; }
-    .shop-card.owned { border-color:#4ade80; }
-    .shop-card-head { display:flex; align-items:center; gap:10px; }
-    .shop-emoji { font-size:26px; }
-    .shop-specs { color:var(--muted); font-size:12px; margin-top:6px; }
-    .shop-error { color:#f87171; font-size:12px; font-weight:700; min-height:16px; margin-top:4px; }
+    .shop-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .shop-card { min-width:0; background:linear-gradient(145deg,#0d293c,#081b2a); border:3px double rgba(239,208,140,.32); border-radius:8px; padding:8px; text-align:left; }
+    .shop-card.owned { border-color:rgba(239,208,140,.82); }
+    .shop-card-head { display:flex; align-items:flex-start; gap:7px; min-height:38px; }
+    .shop-card-head > div { min-width:0; }
+    .shop-card-head b { font-size:12px; line-height:1.25; }
+    .shop-emoji { flex:0 0 auto; font-size:23px; }
+    .ship-metrics { display:grid; grid-template-columns:1fr 1.25fr; gap:5px; margin-top:7px; }
+    .ship-metric { min-width:0; padding:5px 6px; background:#102b3d; border:1px solid rgba(239,208,140,.18); color:var(--muted); font-size:9px; line-height:1.2; }
+    .ship-metric b { display:block; margin-top:2px; color:#eef6fb; font-size:10px; overflow-wrap:anywhere; }
+    .shop-actions { display:flex; align-items:center; justify-content:space-between; gap:5px; min-height:30px; margin-top:7px; }
+    .shop-actions .price { min-width:0; margin:0; font-size:10px; }
+    .shop-actions .btn { flex:0 0 auto; min-height:28px; padding:5px 9px; font-size:11px; }
+    .shop-status { font-size:10px; line-height:1.25; }
+    .shop-error { color:#f87171; font-size:11px; font-weight:700; min-height:14px; margin-top:3px; }
     .price { color:var(--gold); font-weight:700; font-size:12px; margin:6px 0; }
     .hist-pos { color:#4ade80; font-weight:700; }
     .hist-neg { color:#f87171; font-weight:700; }
@@ -1156,9 +1164,9 @@
         const own = acc.ships.includes(s.id), act = acc.activeShip === s.id;
         const price = s.pearl ? `🦪 ${s.pearl} mutiara` : (s.kpg ? formatKpl(s.kpg) : "Dimiliki");
         const action = own
-          ? (act ? `<b class="hist-pos">Dimiliki · Aktif</b>` : `<div class="hist-pos">Dimiliki</div><button class="btn btn-gold" data-eq="${s.id}" type="button">Pakai</button>`)
-          : `<div class="price">${price}</div><button class="btn btn-gold" data-buy-ship="${s.id}" type="button">Beli</button>`;
-        return `<article class="shop-card ${act ? "owned" : ""}"><div class="shop-card-head"><span class="shop-emoji" aria-hidden="true">${s.emoji}</span><div><b>${s.name}</b><div class="shop-specs">⚡ ${s.maxKmh} km/j · ${s.capacity}</div></div></div><div style="margin-top:8px;">${action}<div class="shop-error" id="ship-error-${s.id}" aria-live="polite"></div></div></article>`;
+          ? (act ? `<b class="hist-pos shop-status">Dimiliki · Aktif</b>` : `<span class="hist-pos shop-status">Dimiliki</span><button class="btn btn-gold" data-eq="${s.id}" type="button">Pakai</button>`)
+          : `<span class="price">${price}</span><button class="btn btn-gold" data-buy-ship="${s.id}" type="button">Beli</button>`;
+        return `<article class="shop-card ${act ? "owned" : ""}"><div class="shop-card-head"><span class="shop-emoji" aria-hidden="true">${s.emoji}</span><div><b>${s.name}</b></div></div><div class="ship-metrics"><div class="ship-metric">Kecepatan<b>${s.maxKmh} km/j</b></div><div class="ship-metric">Muatan<b>${s.capacity}</b></div></div><div class="shop-actions">${action}</div><div class="shop-error" id="ship-error-${s.id}" aria-live="polite"></div></article>`;
       }).join("")}</div>` : "";
 
       openModal("PASAR DERMAGA", head + body);
