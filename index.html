@@ -110,6 +110,12 @@
     .hist-card { background:#0b2030; border:1px solid rgba(239,208,140,.2); border-radius:12px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
     .hist-time { font-size:11px; color:var(--muted); margin-top:2px; }
 
+    .pass-opt { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#0b2030; border:1px solid rgba(239,208,140,.3); border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+    .pass-opt input { accent-color:#efd08c; }
+    .pass-badge { font-size:11px; color:var(--gold); font-weight:700; }
+    .pass-status { background:#0b2234; border:1px solid rgba(239,208,140,.35); border-radius:12px; padding:10px 12px; margin-bottom:10px; font-size:12px; }
+    
+    
     .menu-sec-title { font-size:11px; letter-spacing:.9px; color:var(--gold); font-weight:800; margin:12px 0 7px; display:flex; align-items:center; gap:6px; }
     .menu-sec-title:first-child { margin-top:2px; }
     .menu-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
@@ -1125,6 +1131,187 @@
       document.getElementById("btn-prof-shop")?.addEventListener("click", () => { shopTab = "laut"; renderShop(); });
       document.getElementById("btn-prof-logout")?.addEventListener("click", doLogoutAccount);
     }
+    // Daftar provinsi tetangga langsung dalam satu pulau
+    const NEIGHBOR_PROVS = {
+      "Aceh": ["Sumatera Utara"],
+      "Sumatera Utara": ["Aceh", "Sumatera Barat", "Riau"],
+      "Sumatera Barat": ["Sumatera Utara", "Riau", "Jambi", "Bengkulu"],
+      "Riau": ["Sumatera Utara", "Sumatera Barat", "Jambi", "Kepulauan Riau"],
+      "Kepulauan Riau": ["Riau"],
+      "Jambi": ["Sumatera Barat", "Riau", "Sumatera Selatan", "Kepulauan Bangka Belitung"],
+      "Sumatera Selatan": ["Jambi", "Bengkulu", "Lampung", "Kepulauan Bangka Belitung"],
+      "Kepulauan Bangka Belitung": ["Jambi", "Sumatera Selatan"],
+      "Bengkulu": ["Sumatera Barat", "Sumatera Selatan", "Lampung"],
+      "Lampung": ["Sumatera Selatan", "Bengkulu", "Banten"],
+      "Banten": ["DKI Jakarta", "Jawa Barat", "Lampung"],
+      "DKI Jakarta": ["Banten", "Jawa Barat"],
+      "Jawa Barat": ["Banten", "DKI Jakarta", "Jawa Tengah"],
+      "Jawa Tengah": ["Jawa Barat", "DI Yogyakarta", "Jawa Timur"],
+      "DI Yogyakarta": ["Jawa Tengah"],
+      "Jawa Timur": ["Jawa Tengah", "Bali"],
+      "Bali": ["Jawa Timur", "Nusa Tenggara Barat"],
+      "Nusa Tenggara Barat": ["Bali", "Nusa Tenggara Timur"],
+      "Nusa Tenggara Timur": ["Nusa Tenggara Barat"],
+      "Kalimantan Barat": ["Kalimantan Tengah", "Kalimantan Utara"],
+      "Kalimantan Tengah": ["Kalimantan Barat", "Kalimantan Selatan", "Kalimantan Timur"],
+      "Kalimantan Selatan": ["Kalimantan Tengah", "Kalimantan Timur"],
+      "Kalimantan Timur": ["Kalimantan Tengah", "Kalimantan Selatan", "Kalimantan Utara"],
+      "Kalimantan Utara": ["Kalimantan Barat", "Kalimantan Timur"],
+      "Sulawesi Utara": ["Gorontalo"],
+      "Gorontalo": ["Sulawesi Utara", "Sulawesi Tengah"],
+      "Sulawesi Tengah": ["Gorontalo", "Sulawesi Barat", "Sulawesi Selatan", "Sulawesi Tenggara"],
+      "Sulawesi Barat": ["Sulawesi Tengah", "Sulawesi Selatan"],
+      "Sulawesi Selatan": ["Sulawesi Barat", "Sulawesi Tengah", "Sulawesi Tenggara"],
+      "Sulawesi Tenggara": ["Sulawesi Tengah", "Sulawesi Selatan"],
+      "Maluku": ["Maluku Utara", "Papua Barat", "Papua Barat Daya"],
+      "Maluku Utara": ["Maluku"],
+      "Papua": ["Papua Tengah", "Papua Selatan"],
+      "Papua Barat": ["Maluku", "Papua Barat Daya", "Papua Tengah"],
+      "Papua Selatan": ["Papua", "Papua Tengah"],
+      "Papua Tengah": ["Papua", "Papua Selatan", "Papua Barat"],
+      "Papua Barat Daya": ["Maluku", "Papua Barat"]
+    };
+
+    const INTER_PROVINCE_PASS_OPTIONS = [
+      { id: "5h",   label: "5 Jam",     cost: 10,  hours: 5,        permanent: false, tag: "" },
+      { id: "1d",   label: "1 Hari",    cost: 30,  hours: 24,       permanent: false, tag: "" },
+      { id: "3d",   label: "3 Hari",    cost: 70,  hours: 72,       permanent: false, tag: "" },
+      { id: "7d",   label: "7 Hari",    cost: 140, hours: 168,      permanent: false, tag: "" },
+      { id: "perm", label: "PERMANEN",  cost: 300, hours: 0,        permanent: true,  tag: "⭐ Paling Untung" }
+    ];
+
+    function ensurePassState(a) {
+      if (!a) return { permanent: false, expiresAt: 0 };
+      if (!a.interProvincePass || typeof a.interProvincePass !== "object") {
+        a.interProvincePass = { permanent: false, expiresAt: 0 };
+      }
+      return a.interProvincePass;
+    }
+
+    function getPassRemainingMs(a) {
+      const p = ensurePassState(a);
+      if (p.permanent) return Infinity;
+      return Math.max(0, (p.expiresAt || 0) - Date.now());
+    }
+
+    function isInterProvincePassActive(a) {
+      const p = ensurePassState(a);
+      return Boolean(p.permanent) || (p.expiresAt || 0) > Date.now();
+    }
+
+    function formatPassRemaining(a) {
+      const p = ensurePassState(a);
+      if (p.permanent) return "PERMANEN (Aktif)";
+      const rem = getPassRemainingMs(a);
+      if (rem <= 0) return "Tidak aktif";
+      const totalSec = Math.floor(rem / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (d > 0) return `${d}h ${h}j ${m}m`;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function findPortByName(name) {
+      const target = String(name || "").trim().toLowerCase();
+      return getAllPorts().map(getPortMeta).find(p =>
+        String(p.name || "").toLowerCase() === target || String(p.label || "").toLowerCase() === target
+      ) || null;
+    }
+
+    // Evaluasi akses rute: "ok" | "inter_island" | "international"
+    function evaluateRouteAccess(fromName, toName, account = acc) {
+      const fromPort = findPortByName(fromName);
+      const toPort = findPortByName(toName);
+      if (!fromPort || !toPort) return { status: "ok", isInterIsland: false };
+
+      if (fromPort.isInternational || toPort.isInternational) {
+        return { status: "international", reason: "Terbuka di Level 30", isInterIsland: false };
+      }
+
+      const sameProv = fromPort.region === toPort.region;
+      const sameIsland = fromPort.pulau === toPort.pulau;
+      const neighbors = NEIGHBOR_PROVS[fromPort.region] || [];
+      const isNeighborSameIsland = sameIsland && (sameProv || neighbors.includes(toPort.region));
+
+      if (isNeighborSameIsland) {
+        return { status: "ok", isInterIsland: false };
+      }
+
+      if (sameIsland) {
+        return { status: "ok", isInterIsland: false };
+      }
+
+      if (isInterProvincePassActive(account)) {
+        return { status: "ok", isInterIsland: true };
+      }
+
+      return { status: "inter_island", reason: "Butuh Paspor Antar Provinsi", isInterIsland: true };
+    }
+
+    function openInternationalLockedModal(portLabel = "Rute Antar Negara") {
+      openModal("WILAYAH TERKUNCI", `
+        <div class="pass-status">
+          <div style="font-weight:800;font-size:14px;">🌐 ${portLabel}</div>
+          <div class="auth-sub" style="margin-top:6px;color:#fde68a;font-weight:700;">Terbuka di Level 30</div>
+          <div class="auth-sub" style="margin-top:4px;">Pelayaran antar negara belum dapat dibuka menggunakan mutiara.</div>
+        </div>
+      `);
+    }
+
+    function openInterProvincePassModal(contextLabel = "Misi Antar Pulau", onUnlocked = null) {
+      if (!acc || isGuest) return openModal("PASPOR ANTAR PROVINSI", "Masuk atau terbitkan paspor dulu.");
+      ensurePassState(acc);
+      const activeText = isInterProvincePassActive(acc) ? formatPassRemaining(acc) : "Belum aktif";
+
+      openModal("PASPOR ANTAR PROVINSI", `
+        <div class="pass-status">
+          <div><b>${contextLabel}</b></div>
+          <div class="auth-sub" style="margin-top:3px;">Status saat ini: <b style="color:var(--gold);">${activeText}</b> · Saldo: <b>🦪 ${acc.pearl || 0}</b></div>
+          <div class="auth-sub" style="margin-top:3px;">Bonus aktif: Upah &amp; XP misi antar pulau <b>×1,25</b>.</div>
+        </div>
+        <div id="pass-options">
+          ${INTER_PROVINCE_PASS_OPTIONS.map((opt, idx) => `
+            <label class="pass-opt">
+              <span style="display:flex;align-items:center;gap:8px;">
+                <input type="radio" name="cn_pass_dur" value="${opt.id}" ${idx === INTER_PROVINCE_PASS_OPTIONS.length - 1 ? "checked" : ""} />
+                <span><b>${opt.label}</b> ${opt.tag ? `<span class="pass-badge">${opt.tag}</span>` : ""}</span>
+              </span>
+              <span class="price" style="margin:0;">${opt.cost} mutiara</span>
+            </label>
+          `).join("")}
+        </div>
+        <div class="err" id="pass-err"></div>
+        <button class="btn btn-gold" id="btn-buy-pass" style="margin-top:8px;" type="button">Beli Paspor Antar Provinsi</button>
+      `);
+
+      document.getElementById("btn-buy-pass")?.addEventListener("click", () => {
+        const selectedId = document.querySelector('input[name="cn_pass_dur"]:checked')?.value || "perm";
+        const opt = INTER_PROVINCE_PASS_OPTIONS.find(o => o.id === selectedId) || INTER_PROVINCE_PASS_OPTIONS[4];
+        const pearls = acc.pearl || 0;
+        if (pearls < opt.cost) {
+          document.getElementById("pass-err").textContent = `Mutiara tidak cukup (butuh ${opt.cost}, punya ${pearls}).`;
+          return;
+        }
+
+        const st = ensurePassState(acc);
+        acc.pearl = pearls - opt.cost;
+        if (opt.permanent) {
+          st.permanent = true;
+          st.expiresAt = 0;
+        } else {
+          const base = Math.max(Date.now(), st.expiresAt || 0);
+          st.expiresAt = base + opt.hours * 3600 * 1000;
+        }
+        pushHistory(acc, "pearl", `Paspor Antar Provinsi (${opt.label})`, -opt.cost);
+        saveAccount(acc);
+        syncHud();
+        document.getElementById("backdrop").classList.add("hidden");
+        showLandToast(`🪪 Paspor Antar Provinsi (${opt.label}) aktif!`);
+        if (typeof onUnlocked === "function") onUnlocked();
+      });
+    }
 
     // Merender daftar kontrak kerja kargo & tracker misi aktif
     function renderWork() {
@@ -1172,6 +1359,14 @@
         document.querySelectorAll("[data-job]").forEach(btn => {
           btn.onclick = () => {
             const j = CARGO_JOBS.find(x => x.id === btn.dataset.job); if (!j) return;
+            const access = evaluateRouteAccess(j.from, j.to, acc);
+if (access.status === "international") return openInternationalLockedModal(`${j.from} → ${j.to}`);
+if (access.status === "inter_island") {
+  return openInterProvincePassModal(`Misi: ${j.title} (${j.from} → ${j.to})`, () => renderWork());
+}
+const estSec = estimateJobSeconds(j);
+acc.activeJob = { ...j, isInterIsland: access.isInterIsland, stage: "pickup", limitSec: estSec, deadlineAt: Date.now() + estSec * 1000 };
+            
             const estSec = estimateJobSeconds(j);
             acc.activeJob = { ...j, stage: "pickup", limitSec: estSec, deadlineAt: Date.now() + estSec * 1000 };
             saveAccount(acc);
@@ -1197,6 +1392,579 @@
           <div class="job-pill">● ${isPickup ? "MENUJU DERMAGA" : "PENGIRIMAN AKTIF"}</div>
           <div style="font-size:16px;font-weight:800;">${job.title}</div>
           <div class="auth-sub">${job.from} → ${job.to} · Upah ${formatKpl(finalPay)} · ★ ${xp} XP</div>
+          <div class="job-route-bar"><span>⚓ ${job.from}</span><span>Sisa <b id="job-timer">${formatLeft(leftSec)}</b></span><span>⚓ ${job.to}</span></div>
+          <div class="job-dock-box">
+            <div style="font-size:12px;font-weight:700;">${isPickup ? "Dermaga asal" : "Dermaga tujuan"}</div>
+            <div class="auth-sub">${cpName} · Jarak <b>${formatDist(distM)}</b></div>
+          </div>
+          <div class="auth-sub" style="margin-bottom:10px;">Kapal mengikuti jalur laut menuju dermaga. Kamu juga bisa membunyikan klakson 📣 saat masuk zona.</div>
+          <button class="btn btn-gold" id="btn-sail-target" type="button">⛵ Berlayar ke ${cpName}</button>
+          <button class="btn" id="btn-step" style="margin-top:6px;" ${near ? "" : "disabled"} type="button">${isPickup ? "Ambil Barang" : "Selesaikan & Bersandar"}</button>
+          <button class="btn" id="btn-cancel-job" style="margin-top:6px;" type="button">Batalkan pekerjaan</button>
+        </div>
+      `);
+
+
+        clearJobVisual();
+        acc.kpg = (acc.kpg || 0) + finalPay;
+        acc.xp = (acc.xp || 0) + xp;
+        acc.missions = (acc.missions || 0) + 1;
+        acc.city = job.to;
+        pushHistory(acc, "kpl", `Antar ${job.title}`, finalPay);
+        acc.activeJob = null;
+        saveAccount(acc);
+        syncHud();
+        openModal("Selesai", `Kapal telah bersandar di ${job.to}. Kamu menerima +${formatKpl(finalPay)} & +${xp} XP.`);
+      });
+      document.getElementById("btn-cancel-job")?.addEventListener("click", () => { clearJobVisual(); acc.activeJob = null; saveAccount(acc); renderWork(); });
+    }
+
+    // Membuka modal pembuatan pelabuhan kustom di posisi kapal
+    function openCreatePortModal() {
+      const pos = marker?.getLatLng();
+      if (!pos) return showLandToast("⛔ Posisi kapal belum siap.");
+      const lat = Number(pos.lat.toFixed(4)), lon = Number(pos.lng.toFixed(4));
+      openModal("BUAT PELABUHAN", `
+        <div class="auth-sub">Koordinat kapal: <b>${lat}, ${lon}</b></div>
+        <label class="field">Nama Pelabuhan<input id="cp-name" placeholder="Contoh: Dermaga Losari" type="text" /></label>
+        <div class="err" id="cp-err"></div>
+        <button class="btn btn-gold" id="cp-save" style="margin-top:10px;" type="button">⚓ Simpan Pelabuhan</button>
+      `);
+      document.getElementById("cp-save")?.addEventListener("click", () => {
+        const name = (document.getElementById("cp-name")?.value || "").trim();
+        if (name.length < 2) { document.getElementById("cp-err").textContent = "Nama minimal 2 huruf."; return; }
+        saveCustomPort({ name, region: acc?.prov || "Nusantara", lat, lon, info: "Pelabuhan buatan nakhoda.", custom: true });
+        rebuildPortMarkers();
+        document.getElementById("backdrop").classList.add("hidden");
+        showLandToast(`⚓ Pelabuhan "${name}" ditambahkan!`);
+      });
+    }
+
+    // Membersihkan sesi aktif & kembali ke beranda
+    function doLogoutAccount() {
+      clearJobVisual();
+      document.getElementById("backdrop").classList.add("hidden");
+      acc = null; isGuest = false;
+      try { localStorage.removeItem(SES_KEY); } catch {}
+      showLanding();
+    }
+
+    // Helper sub-modal dengan tombol kembali ke menu utama
+    function openMenuSubModal(title, html) {
+      openModal(title, `${html}<button class="btn" id="btn-back-menu" style="margin-top:12px;" type="button">← Kembali ke Menu</button>`);
+      document.getElementById("btn-back-menu")?.addEventListener("click", renderMenu);
+    }
+
+    // Helper ikon menu dengan fallback emoji otomatis jika gambar belum ada
+    function menuIconHtml(fileName, fallbackEmoji) {
+      return `<img src="./assets/menu/${fileName}" alt="${fallbackEmoji}" loading="lazy" onerror="this.replaceWith(document.createTextNode('${fallbackEmoji}'))" />`;
+    }
+
+    // Merender menu grid kategoris (Nakhoda, Pelayaran, Peta, Lainnya)
+    function renderMenu() {
+      const customCount = readCustomPorts().length;
+      const isMember = Boolean(acc && !isGuest);
+      const xp = acc?.xp || 0;
+      const level = isMember ? Math.max(calcLevel(acc), 1 + Math.floor(xp / 250)) : 1;
+      const rankName = level >= 6 ? "Laksamana Nusantara" : level >= 3 ? "Nakhoda Niaga" : "Pelaut Pemula";
+
+      openModal("MENU · PILIH LAYANAN", `
+        <div class="menu-sec-title">☸️ NAKHODA</div>
+        <div class="menu-grid">
+          <button class="menu-tile" data-m="paspor" type="button"><div class="menu-ico">${menuIconHtml("paspor.webp", "🪪")}</div><div class="menu-lbl">Paspor</div><div class="menu-sub">Identitas &amp; Riwayat</div></button>
+          <button class="menu-tile" data-m="jabatan" type="button"><div class="menu-ico">${menuIconHtml("jabatan.webp", "🧢")}</div><div class="menu-lbl">Jabatan</div><div class="menu-sub">Pangkat &amp; Peran</div></button>
+          <button class="menu-tile" data-m="piagam" type="button"><div class="menu-ico">${menuIconHtml("piagam.webp", "🏅")}</div><div class="menu-lbl">Piagam</div><div class="menu-sub">Prestasi &amp; XP</div></button>
+        </div>
+
+        <div class="menu-sec-title">🧭 PELAYARAN</div>
+        <div class="menu-grid">
+          <button class="menu-tile" data-m="kerja" type="button"><div class="menu-ico">${menuIconHtml("kargo.webp", "📦")}</div><div class="menu-lbl">Misi Kargo</div><div class="menu-sub">Kontrak Pelabuhan</div></button>
+          <button class="menu-tile" data-m="jurnal" type="button"><div class="menu-ico">${menuIconHtml("jurnal.webp", "📓")}</div><div class="menu-lbl">Jurnal</div><div class="menu-sub">Catatan Perjalanan</div></button>
+          <button class="menu-tile" data-m="buat-port" type="button"><div class="menu-ico">${menuIconHtml("pelabuhan.webp", "🏗️")}</div><div class="menu-lbl">Buat Pelabuhan</div><div class="menu-sub">Kustom (${customCount})</div></button>
+          <button class="menu-tile" data-m="biz" type="button"><div class="menu-ico">${menuIconHtml("dermaga.webp", "⚓")}</div><div class="menu-lbl">Cabang Dermaga</div><div class="menu-sub">Kelola Cabang</div></button>
+          <button class="menu-tile" data-m="armada" type="button"><div class="menu-ico">${menuIconHtml("armada.webp", "🚢")}</div><div class="menu-lbl">Armada</div><div class="menu-sub">Kapal &amp; Voucher</div></button>
+        </div>
+
+        <div class="menu-sec-title">🗺️ PETA</div>
+        <div class="menu-grid cols-2">
+          <button class="menu-tile" data-m="reset-map" type="button"><div class="menu-ico">${menuIconHtml("reset.webp", "🔄")}</div><div class="menu-lbl">Reset Peta ID</div><div class="menu-sub">Kembali ke Nusantara</div></button>
+          <button class="menu-tile" data-m="ports" type="button"><div class="menu-ico">${menuIconHtml("jelajah.webp", "📍")}</div><div class="menu-lbl">Jelajah Pelabuhan</div><div class="menu-sub">Lihat ${getAllPorts().length} Titik</div></button>
+        </div>
+
+        <div class="menu-sec-title">⚙️ LAINNYA</div>
+        <div class="menu-grid cols-4">
+          <button class="menu-tile" data-m="home" type="button"><div class="menu-ico">${menuIconHtml("beranda.webp", "🏠")}</div><div class="menu-lbl">Beranda</div><div class="menu-sub">Simpan Sesi</div></button>
+          <button class="menu-tile" data-m="settings" type="button"><div class="menu-ico">${menuIconHtml("pengaturan.webp", "⚙️")}</div><div class="menu-lbl">Pengaturan</div><div class="menu-sub">Atur Permainan</div></button>
+          <button class="menu-tile accent" data-m="help" type="button"><div class="menu-ico">${menuIconHtml("bantuan.webp", "❓")}</div><div class="menu-lbl">Bantuan</div><div class="menu-sub">Panduan &amp; Info</div></button>
+          <button class="menu-tile danger" data-m="logout" type="button"><div class="menu-ico">${menuIconHtml("keluar.webp", "🚪")}</div><div class="menu-lbl">Keluar Akun</div><div class="menu-sub">Tutup Sesi</div></button>
+        </div>
+      `);
+
+      document.querySelectorAll("[data-m]").forEach(btn => {
+        btn.onclick = () => {
+          const act = btn.dataset.m;
+          if (act === "paspor") return renderProfile();
+          if (act === "kerja") return renderWork();
+          if (act === "biz") return document.getElementById("d-biz")?.click();
+          if (act === "armada") { shopTab = "laut"; return renderShop(); }
+          if (act === "buat-port") return openCreatePortModal();
+          if (act === "reset-map") { document.getElementById("backdrop").classList.add("hidden"); worldMap?.fitBounds(ID_BOUNDS, { padding: [20, 20] }); return; }
+          if (act === "home") { document.getElementById("backdrop").classList.add("hidden"); return showLanding(); }
+          if (act === "logout") return doLogoutAccount();
+
+          if (act === "jabatan") {
+            return openMenuSubModal("JABATAN NAKHODA", `<div class="job-tracker"><div class="job-pill">★ LV.${level}</div><div style="font-size:16px;font-weight:800;">${rankName}</div><div class="auth-sub" style="margin-top:4px;">Total XP: <b>${xp.toLocaleString("id-ID")}</b> · Pelayaran tuntas: <b>${acc?.missions || 0}</b></div></div>`);
+    // =====================================================
+    // 10. MENU TOKO, PROFIL, KERJA, BUAT PELABUHAN & DOCK
+    // =====================================================
+    const formatLeft = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, "0")}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+    const MIN_JOB_SEC = 420;
+    const EXTRA_BUFFER_SEC = 180;
+
+    // Daftar provinsi tetangga langsung dalam satu pulau
+    const NEIGHBOR_PROVS = {
+      "Aceh": ["Sumatera Utara"],
+      "Sumatera Utara": ["Aceh", "Sumatera Barat", "Riau"],
+      "Sumatera Barat": ["Sumatera Utara", "Riau", "Jambi", "Bengkulu"],
+      "Riau": ["Sumatera Utara", "Sumatera Barat", "Jambi", "Kepulauan Riau"],
+      "Kepulauan Riau": ["Riau"],
+      "Jambi": ["Sumatera Barat", "Riau", "Sumatera Selatan", "Kepulauan Bangka Belitung"],
+      "Sumatera Selatan": ["Jambi", "Bengkulu", "Lampung", "Kepulauan Bangka Belitung"],
+      "Kepulauan Bangka Belitung": ["Jambi", "Sumatera Selatan"],
+      "Bengkulu": ["Sumatera Barat", "Sumatera Selatan", "Lampung"],
+      "Lampung": ["Sumatera Selatan", "Bengkulu", "Banten"],
+      "Banten": ["DKI Jakarta", "Jawa Barat", "Lampung"],
+      "DKI Jakarta": ["Banten", "Jawa Barat"],
+      "Jawa Barat": ["Banten", "DKI Jakarta", "Jawa Tengah"],
+      "Jawa Tengah": ["Jawa Barat", "DI Yogyakarta", "Jawa Timur"],
+      "DI Yogyakarta": ["Jawa Tengah"],
+      "Jawa Timur": ["Jawa Tengah", "Bali"],
+      "Bali": ["Jawa Timur", "Nusa Tenggara Barat"],
+      "Nusa Tenggara Barat": ["Bali", "Nusa Tenggara Timur"],
+      "Nusa Tenggara Timur": ["Nusa Tenggara Barat"],
+      "Kalimantan Barat": ["Kalimantan Tengah", "Kalimantan Utara"],
+      "Kalimantan Tengah": ["Kalimantan Barat", "Kalimantan Selatan", "Kalimantan Timur"],
+      "Kalimantan Selatan": ["Kalimantan Tengah", "Kalimantan Timur"],
+      "Kalimantan Timur": ["Kalimantan Tengah", "Kalimantan Selatan", "Kalimantan Utara"],
+      "Kalimantan Utara": ["Kalimantan Barat", "Kalimantan Timur"],
+      "Sulawesi Utara": ["Gorontalo"],
+      "Gorontalo": ["Sulawesi Utara", "Sulawesi Tengah"],
+      "Sulawesi Tengah": ["Gorontalo", "Sulawesi Barat", "Sulawesi Selatan", "Sulawesi Tenggara"],
+      "Sulawesi Barat": ["Sulawesi Tengah", "Sulawesi Selatan"],
+      "Sulawesi Selatan": ["Sulawesi Barat", "Sulawesi Tengah", "Sulawesi Tenggara"],
+      "Sulawesi Tenggara": ["Sulawesi Tengah", "Sulawesi Selatan"],
+      "Maluku": ["Maluku Utara", "Papua Barat", "Papua Barat Daya"],
+      "Maluku Utara": ["Maluku"],
+      "Papua": ["Papua Tengah", "Papua Selatan"],
+      "Papua Barat": ["Maluku", "Papua Barat Daya", "Papua Tengah"],
+      "Papua Selatan": ["Papua", "Papua Tengah"],
+      "Papua Tengah": ["Papua", "Papua Selatan", "Papua Barat"],
+      "Papua Barat Daya": ["Maluku", "Papua Barat"]
+    };
+
+    const INTER_PROVINCE_PASS_OPTIONS = [
+      { id: "5h",   label: "5 Jam",    cost: 10,  hours: 5,   permanent: false, tag: "" },
+      { id: "1d",   label: "1 Hari",   cost: 30,  hours: 24,  permanent: false, tag: "" },
+      { id: "3d",   label: "3 Hari",   cost: 70,  hours: 72,  permanent: false, tag: "" },
+      { id: "7d",   label: "7 Hari",   cost: 140, hours: 168, permanent: false, tag: "" },
+      { id: "perm", label: "PERMANEN", cost: 300, hours: 0,   permanent: true,  tag: "⭐ Paling Untung" }
+    ];
+
+    function ensurePassState(a) {
+      if (!a) return { permanent: false, expiresAt: 0 };
+      if (!a.interProvincePass || typeof a.interProvincePass !== "object") {
+        a.interProvincePass = { permanent: false, expiresAt: 0 };
+      }
+      return a.interProvincePass;
+    }
+
+    function getPassRemainingMs(a) {
+      const p = ensurePassState(a);
+      if (p.permanent) return Infinity;
+      return Math.max(0, (p.expiresAt || 0) - Date.now());
+    }
+
+    function isInterProvincePassActive(a) {
+      const p = ensurePassState(a);
+      return Boolean(p.permanent) || (p.expiresAt || 0) > Date.now();
+    }
+
+    function formatPassRemaining(a) {
+      const p = ensurePassState(a);
+      if (p.permanent) return "PERMANEN (Aktif)";
+      const rem = getPassRemainingMs(a);
+      if (rem <= 0) return "Tidak aktif";
+      const totalSec = Math.floor(rem / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (d > 0) return `${d}h ${h}j ${m}m`;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function findPortByName(name) {
+      const target = String(name || "").trim().toLowerCase();
+      return getAllPorts().map(getPortMeta).find(p =>
+        String(p.name || "").toLowerCase() === target || String(p.label || "").toLowerCase() === target
+      ) || null;
+    }
+
+    // Evaluasi akses rute: "ok" | "inter_island" | "international"
+    function evaluateRouteAccess(fromName, toName, account = acc) {
+      const fromPort = findPortByName(fromName);
+      const toPort = findPortByName(toName);
+      if (!fromPort || !toPort) return { status: "ok", isInterIsland: false };
+      if (fromPort.isInternational || toPort.isInternational) {
+        return { status: "international", reason: "Terbuka di Level 30", isInterIsland: false };
+      }
+      const sameIsland = fromPort.pulau === toPort.pulau;
+      if (sameIsland) return { status: "ok", isInterIsland: false };
+      if (isInterProvincePassActive(account)) return { status: "ok", isInterIsland: true };
+      return { status: "inter_island", reason: "Butuh Paspor Antar Provinsi", isInterIsland: true };
+    }
+
+    function openInternationalLockedModal(portLabel = "Rute Antar Negara") {
+      openModal("WILAYAH TERKUNCI", `
+        <div class="pass-status">
+          <div style="font-weight:800;font-size:14px;">🌐 ${portLabel}</div>
+          <div class="auth-sub" style="margin-top:6px;color:#fde68a;font-weight:700;">Terbuka di Level 30</div>
+          <div class="auth-sub" style="margin-top:4px;">Pelayaran antar negara belum dapat dibuka menggunakan mutiara.</div>
+        </div>
+      `);
+    }
+
+    function openInterProvincePassModal(contextLabel = "Misi Antar Pulau", onUnlocked = null) {
+      if (!acc || isGuest) return openModal("PASPOR ANTAR PROVINSI", "Masuk atau terbitkan paspor dulu.");
+      ensurePassState(acc);
+      const activeText = isInterProvincePassActive(acc) ? formatPassRemaining(acc) : "Belum aktif";
+
+      openModal("PASPOR ANTAR PROVINSI", `
+        <div class="pass-status">
+          <div><b>${contextLabel}</b></div>
+          <div class="auth-sub" style="margin-top:3px;">Status saat ini: <b style="color:var(--gold);">${activeText}</b> · Saldo: <b>🦪 ${acc.pearl || 0}</b></div>
+          <div class="auth-sub" style="margin-top:3px;">Bonus aktif: Upah &amp; XP misi antar pulau <b>×1,25</b>.</div>
+        </div>
+        <div id="pass-options">
+          ${INTER_PROVINCE_PASS_OPTIONS.map((opt, idx) => `
+            <label class="pass-opt">
+              <span style="display:flex;align-items:center;gap:8px;">
+                <input type="radio" name="cn_pass_dur" value="${opt.id}" ${idx === INTER_PROVINCE_PASS_OPTIONS.length - 1 ? "checked" : ""} />
+                <span><b>${opt.label}</b> ${opt.tag ? `<span class="pass-badge">${opt.tag}</span>` : ""}</span>
+              </span>
+              <span class="price" style="margin:0;">${opt.cost} mutiara</span>
+            </label>
+          `).join("")}
+        </div>
+        <div class="err" id="pass-err"></div>
+        <button class="btn btn-gold" id="btn-buy-pass" style="margin-top:8px;" type="button">Beli Paspor Antar Provinsi</button>
+      `);
+
+      document.getElementById("btn-buy-pass")?.addEventListener("click", () => {
+        const selectedId = document.querySelector('input[name="cn_pass_dur"]:checked')?.value || "perm";
+        const opt = INTER_PROVINCE_PASS_OPTIONS.find(o => o.id === selectedId) || INTER_PROVINCE_PASS_OPTIONS[4];
+        const pearls = acc.pearl || 0;
+        if (pearls < opt.cost) {
+          document.getElementById("pass-err").textContent = `Mutiara tidak cukup (butuh ${opt.cost}, punya ${pearls}).`;
+          return;
+        }
+        const st = ensurePassState(acc);
+        acc.pearl = pearls - opt.cost;
+        if (opt.permanent) {
+          st.permanent = true;
+          st.expiresAt = 0;
+        } else {
+          const base = Math.max(Date.now(), st.expiresAt || 0);
+          st.expiresAt = base + opt.hours * 3600 * 1000;
+        }
+        pushHistory(acc, "pearl", `Paspor Antar Provinsi (${opt.label})`, -opt.cost);
+        saveAccount(acc);
+        syncHud();
+        document.getElementById("backdrop").classList.add("hidden");
+        showLandToast(`🪪 Paspor Antar Provinsi (${opt.label}) aktif!`);
+        if (typeof onUnlocked === "function") onUnlocked();
+      });
+    }
+
+    // Mengestimasi durasi misi berdasarkan jarak pelabuhan & kecepatan kapal
+    function estimateJobSeconds(job) {
+      if (!worldMap) return (job.limitSec || 1200) * 2;
+      const allPorts = getAllPorts().map(getPortMeta);
+      const fromPort = allPorts.find(p => p.name === job.from);
+      const toPort = allPorts.find(p => p.name === job.to);
+      if (!fromPort || !toPort) return (job.limitSec || 1200) * 2;
+
+      const pos = marker ? marker.getLatLng() : { lat: fromPort.lat, lng: fromPort.lon };
+      const distToPickupM = worldMap.distance([pos.lat, pos.lng], [fromPort.lat, fromPort.lon]);
+      const distPickupToDropM = worldMap.distance([fromPort.lat, fromPort.lon], [toPort.lat, toPort.lon]);
+      const totalKm = (distToPickupM + distPickupToDropM) / 1000;
+
+      const cap = Math.max(12, activeShip()?.maxKmh || 24);
+      const secPerKm = 3.6 * (24 / cap);
+      const rawSec = Math.round(totalKm * secPerKm + EXTRA_BUFFER_SEC);
+      return Math.max(MIN_JOB_SEC, Math.ceil(rawSec / 60) * 60);
+    }
+
+    // Mengarahkan kamera peta ke pelabuhan tujuan misi aktif
+    function focusJobTargetPort(job) {
+      if (!worldMap || !job) return;
+      const targetName = job.stage === "pickup" ? job.from : job.to;
+      const port = getAllPorts().map(getPortMeta).find(p => p.name === targetName);
+      if (!port) return;
+      drawJobRoute(job, true);
+      worldMap.setView([port.lat, port.lon], Math.max(worldMap.getZoom(), 7), { animate: true });
+      document.getElementById("backdrop").classList.add("hidden");
+      showLandToast(`Tugas diterima. Kapal mengarah ke dermaga ${targetName} melalui jalur laut.`);
+    }
+
+    // Merender modal toko armada & voucher
+    function renderShop() {
+      if (!acc || isGuest) return openModal("TOKO", "Masuk atau terbitkan paspor dulu.");
+      if (!Array.isArray(acc.usedVouchers)) acc.usedVouchers = [];
+      const head = `<div class="auth-sub">Saldo: <b>${formatKpl(acc.kpg)}</b> · <b>🦪 ${acc.pearl || 0}</b></div><div class="shop-tabs"><button class="shop-tab ${shopTab === "laut" ? "active" : ""}" data-tab="laut" type="button">Armada</button><button class="shop-tab ${shopTab === "boost" ? "active" : ""}" data-tab="boost" type="button">Voucher</button></div>`;
+      const body = shopTab === "laut"
+        ? `<div class="shop-grid">` + SHIPS.map(s => {
+            const own = acc.ships.includes(s.id), act = acc.activeShip === s.id;
+            return `<div class="shop-card ${act ? "owned" : ""}"><div>${s.emoji}</div><b>${s.name}</b><div class="price">${act ? "Dipakai" : (s.pearl ? "🦪 " + s.pearl : formatKpl(s.kpg))}</div>${own ? (act ? "" : `<button class="btn btn-gold" data-eq="${s.id}" type="button">Pakai</button>`) : `<button class="btn btn-gold" data-buy-ship="${s.id}" type="button">Beli</button>`}</div>`;
+          }).join("") + `</div>`
+        : `<div class="voucher-row"><input id="voucher-in" placeholder="Kode voucher (TROZNAV)" type="text" /><button class="btn" id="voucher-btn" style="width:auto;" type="button">Tukar</button></div>`;
+      openModal("TOKO", head + body);
+      document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { shopTab = b.dataset.tab; renderShop(); });
+      document.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { acc.activeShip = b.dataset.eq; saveAccount(acc); marker?.setIcon(shipIcon()); renderShop(); });
+      document.querySelectorAll("[data-buy-ship]").forEach(b => b.onclick = () => {
+        const s = SHIPS.find(x => x.id === b.dataset.buyShip); if (!s) return;
+        if (s.pearl > 0) { if (acc.pearl < s.pearl) return openModal("Kurang", "Mutiara belum cukup."); acc.pearl -= s.pearl; pushHistory(acc, "pearl", `Beli ${s.name}`, -s.pearl); }
+        else { if (acc.kpg < s.kpg) return openModal("Kurang", `${CURRENCY_NAME} belum cukup.`); acc.kpg -= s.kpg; pushHistory(acc, "kpl", `Beli ${s.name}`, -s.kpg); }
+        acc.ships.push(s.id); acc.activeShip = s.id; saveAccount(acc); syncHud(); marker?.setIcon(shipIcon()); renderShop();
+      });
+      document.getElementById("voucher-btn")?.addEventListener("click", () => {
+        const c = (document.getElementById("voucher-in")?.value || "").trim().toUpperCase();
+        if (c !== "TROZNAV") return openModal("Invalid", "Kode tidak dikenali.");
+        if (acc.usedVouchers.includes(c)) return openModal("Sudah Diklaim", "Voucher hanya bisa dipakai 1 kali per akun.");
+        acc.usedVouchers.push(c); acc.pearl = (acc.pearl || 0) + 50; pushHistory(acc, "pearl", "Voucher TROZNAV", 50);
+        saveAccount(acc); syncHud(); openModal("Berhasil", "+50 Mutiara ditambahkan.");
+      });
+    }
+
+    // Memformat timestamp riwayat ke zona waktu WITA
+    function formatHistTime(ts) {
+      if (!ts) return "Baru saja";
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 60) return "Baru saja";
+      return new Date(ts).toLocaleString("id-ID", {
+        timeZone: "Asia/Makassar",
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).replace(",", "");
+    }
+
+    // Membuka editor avatar nakhoda & menyimpan ke akun
+    function openAvatarEditorModal() {
+      if (!acc || isGuest) return openModal("PROFIL", "Masuk dulu untuk menghias avatar.");
+      const editDraft = {
+        gender: acc.gender || "male",
+        skin: acc.skin ?? 1,
+        hair: acc.hair ?? 0,
+        shirt: acc.shirt ?? 0,
+        adat: acc.adat ?? 1
+      };
+      const paint = () => drawAvatar(document.getElementById("edit-avatar-canvas"), editDraft);
+      openModal("HIAS AVATAR NAKHODA", `
+        <div class="studio">
+          <canvas class="pixel" id="edit-avatar-canvas" width="84" height="84"></canvas>
+          <div class="cust-grid" style="flex:1;">
+            <button class="btn" id="ed-male" type="button">Pria</button>
+            <button class="btn" id="ed-female" type="button">Wanita</button>
+            <button class="btn" data-edcyc="skin" type="button">Kulit</button>
+            <button class="btn" data-edcyc="hair" type="button">Rambut</button>
+            <button class="btn" data-edcyc="shirt" type="button">Baju</button>
+            <button class="btn" data-edcyc="adat" type="button">Adat</button>
+            <button class="btn full" id="ed-rand" type="button">Acak</button>
+          </div>
+        </div>
+        <button class="btn btn-gold" id="ed-save" style="margin-top:8px;" type="button">Simpan Avatar</button>
+      `);
+      paint();
+      document.getElementById("ed-male").onclick = () => { editDraft.gender = "male"; paint(); };
+      document.getElementById("ed-female").onclick = () => { editDraft.gender = "female"; paint(); };
+      document.querySelectorAll("[data-edcyc]").forEach(b => {
+        b.onclick = () => { editDraft[b.dataset.edcyc] = (editDraft[b.dataset.edcyc] + 1) % 4; paint(); };
+      });
+      document.getElementById("ed-rand").onclick = () => {
+        ["skin", "hair", "shirt", "adat"].forEach(k => { editDraft[k] = Math.floor(Math.random() * 4); });
+        paint();
+      };
+      document.getElementById("ed-save").onclick = () => {
+        Object.assign(acc, editDraft);
+        saveAccount(acc);
+        syncHud();
+        renderProfile();
+        showLandToast("✨ Avatar nakhoda tersimpan!");
+      };
+    }
+
+    // Merender kartu profil/paspor, statistik, sisa waktu paspor & riwayat
+    function renderProfile() {
+      if (!acc || isGuest) return openModal("PROFIL", "Masuk dulu untuk melihat paspor.");
+      const nik = `CN-${String(cnHash(acc.email)).slice(0, 8).toUpperCase()}`;
+      const xp = acc.xp || 0;
+      const level = Math.max(calcLevel(acc), 1 + Math.floor(xp / 250));
+      const bizCount = Array.isArray(acc.biz) ? acc.biz.length : 0;
+      const shipCount = Array.isArray(acc.ships) ? acc.ships.length : 1;
+      const fuelPct = Math.round(acc.fuel ?? 100);
+      const visitedPorts = new Set([acc.city, ...(acc.history || []).map(h => h.port).filter(Boolean)].filter(Boolean));
+      const overall = (acc.kpg || 0) * 2 + xp * 15 + (acc.pearl || 0) * 250;
+
+      const heroHtml = `
+        <div class="prof-hero">
+          <div class="prof-avatar-box"><canvas class="pixel" id="ktp-avatar" width="66" height="66"></canvas></div>
+          <div>
+            <div class="prof-kicker">PASPOR · ${nik}</div>
+            <div class="prof-name">${acc.nick || "Nakhoda"}</div>
+            <div class="prof-sub">${acc.city || "Makassar"}, ${acc.prov || "Sulawesi Selatan"}</div>
+            <div class="prof-badges"><span>★ LV.${level}</span><span>·</span><span>⚓ ${level <= 2 ? "Pelaut pemula" : "Nakhoda berpengalaman"}</span></div>
+          </div>
+          <div class="prof-actions">
+            <button class="btn btn-gold" id="btn-edit-avatar" type="button">✨ Hias profil</button>
+            <button class="btn" id="btn-prof-logout" type="button">↪ Keluar</button>
+          </div>
+        </div>
+      `;
+
+      const statsHtml = `
+        <div class="prof-stats-grid">
+          <div class="stat-tile"><div class="stat-ico">🪙</div><div><div class="stat-val">${Number(acc.kpg || 0).toLocaleString("id-ID")} ${CURRENCY_CODE}</div><div class="stat-lbl">Saldo</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">⚓</div><div><div class="stat-val">${bizCount} · ${shipCount}</div><div class="stat-lbl">Dermaga · Armada</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">👑</div><div><div class="stat-val">${acc.missions || 0} misi</div><div class="stat-lbl">Pelayaran tuntas</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">⛽</div><div><div class="stat-val">${fuelPct}%</div><div class="stat-lbl">Tangki solar</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">⭐</div><div><div class="stat-val">${xp.toLocaleString("id-ID")}</div><div class="stat-lbl">Pengalaman (XP)</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">🦪</div><div><div class="stat-val">${(acc.pearl || 0).toLocaleString("id-ID")}</div><div class="stat-lbl">Mutiara</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">🗺️</div><div><div class="stat-val">${visitedPorts.size} / ${getAllPorts().length}</div><div class="stat-lbl">Pelabuhan dijelajahi</div></div></div>
+          <div class="stat-tile"><div class="stat-ico">🪪</div><div><div class="stat-val">${formatPassRemaining(acc)}</div><div class="stat-lbl">Paspor Antar Provinsi</div></div></div>
+          <div class="stat-tile full"><div class="stat-ico">🏆</div><div><div class="stat-val">${overall.toLocaleString("id-ID")}</div><div class="stat-lbl">Poin overall</div></div></div>
+        </div>
+      `;
+
+      const list = (acc.history || []).filter(h => histFilter === "all" || h.type === histFilter);
+      const histHtml = `
+        <div class="hist-head">
+          <div class="prof-kicker">RIWAYAT TRANSAKSI</div>
+          <button class="btn" id="btn-prof-shop" style="width:auto;padding:5px 10px;font-size:11px;" type="button">🛒 Armada</button>
+        </div>
+        <div class="hist-filters">
+          <button class="hist-chip ${histFilter === "all" ? "active" : ""}" data-hfilter="all" type="button">Semua</button>
+          <button class="hist-chip ${histFilter === "kpl" ? "active" : ""}" data-hfilter="kpl" type="button">🪙 ${CURRENCY_CODE}</button>
+          <button class="hist-chip ${histFilter === "pearl" ? "active" : ""}" data-hfilter="pearl" type="button">🦪 Mutiara</button>
+        </div>
+        ${list.length
+          ? list.map(h => `
+              <div class="hist-card">
+                <div>
+                  <div style="font-weight:700;font-size:12px;">${h.label}</div>
+                  <div class="hist-time">${formatHistTime(h.time)}</div>
+                </div>
+                <div class="${h.delta >= 0 ? "hist-pos" : "hist-neg"}">${h.delta >= 0 ? "+" : ""}${Number(h.delta || 0).toLocaleString("id-ID")} ${h.type === "pearl" ? "🦪" : CURRENCY_CODE}</div>
+              </div>
+            `).join("")
+          : `<div class="auth-sub">Belum ada transaksi pada filter ini.</div>`
+        }
+      `;
+
+      openModal("PROFIL · IDENTITAS & RIWAYAT", heroHtml + statsHtml + histHtml);
+      drawAvatar(document.getElementById("ktp-avatar"), acc);
+
+      document.querySelectorAll("[data-hfilter]").forEach(btn => {
+        btn.onclick = () => { histFilter = btn.dataset.hfilter; renderProfile(); };
+      });
+      document.getElementById("btn-edit-avatar")?.addEventListener("click", openAvatarEditorModal);
+      document.getElementById("btn-prof-shop")?.addEventListener("click", () => { shopTab = "laut"; renderShop(); });
+      document.getElementById("btn-prof-logout")?.addEventListener("click", doLogoutAccount);
+    }
+
+    // Merender daftar kontrak kerja kargo & tracker misi aktif
+    function renderWork() {
+      if (!acc || isGuest) return openModal("KERJA PELABUHAN", "Masuk atau terbitkan paspor dulu.");
+      const banner = `
+        <div class="work-banner">
+          <div class="work-banner-ico">⚓</div>
+          <div>
+            <div style="font-weight:800;font-size:13px;">Jaringan pelayaran Nusantara</div>
+            <div class="auth-sub">Paspor Antar Provinsi: <b>${formatPassRemaining(acc)}</b> · Bonus antar pulau <b>×1,25</b>.</div>
+          </div>
+        </div>
+      `;
+
+      if (!acc.activeJob) {
+        clearJobVisual();
+        const filtered = CARGO_JOBS.filter(j => (j.scope || "provinsi") === workScope);
+        const tabs = `
+          <div class="shop-tabs">
+            <button class="shop-tab ${workScope === "provinsi" ? "active" : ""}" data-wscope="provinsi" type="button">Antar Provinsi</button>
+            <button class="shop-tab ${workScope === "kabupaten" ? "active" : ""}" data-wscope="kabupaten" type="button">Antar Kabupaten</button>
+          </div>
+        `;
+        const head = `<div class="work-sec-head"><span>Lowongan pelayaran</span><span>${filtered.length} rute laut</span></div>`;
+        const cards = filtered.map(j => {
+          const estMin = Math.max(1, Math.round(estimateJobSeconds(j) / 60));
+          const xp = j.xp || Math.max(25, Math.round(j.pay / 60));
+          const access = evaluateRouteAccess(j.from, j.to, acc);
+          const lockedTag = access.status === "international"
+            ? " 🌐 Terbuka di Level 30"
+            : (access.status === "inter_island" ? " 🔒 Paspor Antar Provinsi" : "");
+          return `
+            <div class="job-card">
+              <div>
+                <b>${j.title}</b>
+                <div class="job-meta">⚓ ${j.from} → ${j.to}${lockedTag}<br/>⏱️ ~${estMin} mnt · Pelayaran pesisir &amp; antarpulau</div>
+                <div class="job-reward">🪙 ${formatKpl(j.pay)} · ★ ${xp} XP</div>
+              </div>
+              <button class="btn btn-gold" data-job="${j.id}" style="width:auto;white-space:nowrap;" type="button">Ambil tugas</button>
+            </div>
+          `;
+        }).join("");
+
+        openModal("KERJA PELABUHAN", banner + tabs + head + (cards || `<div class="auth-sub">Belum ada kontrak.</div>`));
+
+        document.querySelectorAll("[data-wscope]").forEach(btn => {
+          btn.onclick = () => { workScope = btn.dataset.wscope; renderWork(); };
+        });
+        document.querySelectorAll("[data-job]").forEach(btn => {
+          btn.onclick = () => {
+            const j = CARGO_JOBS.find(x => x.id === btn.dataset.job); if (!j) return;
+            const access = evaluateRouteAccess(j.from, j.to, acc);
+            if (access.status === "international") return openInternationalLockedModal(`${j.from} → ${j.to}`);
+            if (access.status === "inter_island") {
+              return openInterProvincePassModal(`Misi: ${j.title} (${j.from} → ${j.to})`, () => renderWork());
+            }
+            const estSec = estimateJobSeconds(j);
+            acc.activeJob = { ...j, isInterIsland: access.isInterIsland, stage: "pickup", limitSec: estSec, deadlineAt: Date.now() + estSec * 1000 };
+            saveAccount(acc);
+            focusJobTargetPort(acc.activeJob);
+          };
+        });
+        return;
+      }
+
+      const job = acc.activeJob;
+      const isPickup = job.stage === "pickup";
+      const cpName = isPickup ? job.from : job.to;
+      const cpPort = findPortByName(cpName);
+      const pos = marker?.getLatLng();
+      const distM = (pos && cpPort && worldMap) ? worldMap.distance([pos.lat, pos.lng], [cpPort.lat, cpPort.lon]) : 999999;
+      const near = distM <= CHECKPOINT_RADIUS_M;
+      const isInterIsland = Boolean(job.isInterIsland) || evaluateRouteAccess(job.from, job.to, acc).isInterIsland;
+      const passMult = isInterIsland && isInterProvincePassActive(acc) ? 1.25 : 1;
+      const finalPay = Math.round(job.pay * (activeShip().mult || 1) * passMult);
+      const xp = Math.round((job.xp || Math.max(25, Math.round(job.pay / 60))) * passMult);
+      const leftSec = Math.max(0, Math.ceil((job.deadlineAt - Date.now()) / 1000));
+
+      openModal("KERJA PELABUHAN", banner + `
+        <div class="job-tracker">
+          <div class="job-pill">● ${isPickup ? "MENUJU DERMAGA" : "PENGIRIMAN AKTIF"}</div>
+          <div style="font-size:16px;font-weight:800;">${job.title}</div>
+          <div class="auth-sub">${job.from} → ${job.to} · Upah ${formatKpl(finalPay)} · ★ ${xp} XP${passMult > 1 ? " (×1,25)" : ""}</div>
           <div class="job-route-bar"><span>⚓ ${job.from}</span><span>Sisa <b id="job-timer">${formatLeft(leftSec)}</b></span><span>⚓ ${job.to}</span></div>
           <div class="job-dock-box">
             <div style="font-size:12px;font-weight:700;">${isPickup ? "Dermaga asal" : "Dermaga tujuan"}</div>
@@ -1363,6 +2131,14 @@
         btn.onclick = () => {
           const p = getAllPorts().map(getPortMeta).find(x => x.name === btn.dataset.goPort);
           if (!p || !worldMap) return;
+          if (p.isInternational) return openInternationalLockedModal(p.label);
+          const curIsland = findPortByName(acc?.city)?.pulau || "Sulawesi";
+          if (!p.custom && p.pulau !== curIsland && !isInterProvincePassActive(acc)) {
+            return openInterProvincePassModal(`Pelabuhan ${p.label} (${p.pulau})`, () => {
+              worldMap.setView([p.lat, p.lon], Math.max(worldMap.getZoom(), 8), { animate: true });
+              document.getElementById("backdrop").classList.add("hidden");
+            });
+          }
           worldMap.setView([p.lat, p.lon], Math.max(worldMap.getZoom(), 8), { animate: true });
           document.getElementById("backdrop").classList.add("hidden");
           showLandToast(`🗺️ Menuju ${p.label}`);
@@ -1402,7 +2178,7 @@
       const em = document.getElementById("r-email").value.trim().toLowerCase(), pw = document.getElementById("r-pass").value, nk = document.getElementById("r-nick").value.trim();
       if (pw.length < 6 || nk.length < 2) { document.getElementById("auth-err").textContent = "Sandi min. 6 & nama min. 2 huruf."; return; }
       if (readDB().accounts[em]) { document.getElementById("auth-err").textContent = "Email sudah terdaftar."; return; }
-      acc = { email: em, pass: cnHash(pw), nick: nk, prov: provEl.value, city: cityEl.value, kpg: 10000, pearl: 174, xp: 0, missions: 0, ships: ["dayung"], activeShip: "dayung", biz: [], history: [], usedVouchers: [], ...draft };
+      acc = { email: em, pass: cnHash(pw), nick: nk, prov: provEl.value, city: cityEl.value, kpg: 10000, pearl: 174, xp: 0, missions: 0, ships: ["dayung"], activeShip: "dayung", biz: [], history: [], usedVouchers: [], interProvincePass: { permanent: false, expiresAt: 0 }, ...draft };
       saveAccount(acc); enterWorld(false);
     };
 
@@ -1422,7 +2198,7 @@
         saveAccount(acc); syncHud(); renderMenu();
       });
     };
-
+            
     // =====================================================
     // 11. INISIALISASI AWAL & JAM OTOMATIS
     // =====================================================
